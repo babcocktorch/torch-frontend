@@ -1,129 +1,301 @@
-import { defineField, defineType } from "sanity";
+import { defineArrayMember, defineField, defineType } from "sanity";
 import category from "./category";
+import { imageCreditFields } from "./objects";
+import {
+  AUTHOR_ROLES,
+  MULTIMEDIA_TYPES,
+  OPINION_TYPES,
+  SECTIONS,
+} from "./taxonomy";
+
+type PostDoc = {
+  section?: string;
+  multimediaType?: string;
+};
+
+const isSection = (document: unknown, section: string) =>
+  (document as PostDoc | undefined)?.section === section;
+
+const isMultimedia = (document: unknown, type: string) =>
+  isSection(document, "multimedia") &&
+  (document as PostDoc | undefined)?.multimediaType === type;
 
 export default defineType({
   name: "Post",
   title: "Posts",
   type: "document",
-  // icon: BiBookOpen,
+  groups: [
+    { name: "content", title: "Content", default: true },
+    { name: "placement", title: "Section & tags" },
+    { name: "people", title: "Bylines" },
+  ],
   fields: [
     defineField({
       name: "title",
-      title: "Title",
+      title: "Headline",
       type: "string",
-      description: "Give your blog post a nice title",
+      group: "content",
+      description:
+        'Photo essays start "In Photos:". Letters start "To The Editor:". Culture profiles start "Artist Profile:".',
       validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: "slug",
       title: "Slug",
       type: "slug",
+      group: "content",
       description: "Add a slug to your post or generate it from the title",
       options: { source: "title" },
       validation: (rule) => rule.required(),
     }),
     defineField({
-      name: "description",
-      title: "Description",
-      type: "text",
-      description: "Summarize your article in 150 - 160 characters",
-      rows: 4,
-      // validation: (Rule) => [
-      //   Rule.required().min(100).error('A description of min 100 characters is required'),
-      // ],
-    }),
-    defineField({
-      name: "articleType",
-      title: "Article Type",
+      name: "section",
+      title: "Section",
       type: "string",
-      options: {
-        list: [
-          { title: "Post", value: "Post" },
-          { title: "Opinion", value: "Opinion" },
-          { title: "Impact Story", value: "Impact Story" },
-        ],
-        layout: "radio",
-      },
-      initialValue: "Post",
+      group: "placement",
+      description:
+        "Decides where the post appears. Only News reaches the homepage feed. Sponsored posts are served from /sponsored/ and kept out of every editorial listing.",
+      options: { list: [...SECTIONS], layout: "radio" },
       validation: (Rule) => Rule.required(),
     }),
     defineField({
-      name: "communitySlug",
-      title: "Community Slug",
+      name: "opinionType",
+      title: "Opinion type",
       type: "string",
+      group: "placement",
       description:
-        "The slug of the community this story belongs to. Only relevant for Impact Stories.",
-      hidden: ({ document }) => document?.articleType !== "Impact Story",
+        "Editorial: the board's position, bylined to the Editorial Board. Op-Ed: a signed individual argument, up to three signatories. Letter: under 250 words, answering something The Torch published.",
+      options: { list: [...OPINION_TYPES], layout: "radio" },
+      hidden: ({ document }) => !isSection(document, "opinions"),
+      validation: (Rule) =>
+        Rule.custom((value, context) =>
+          isSection(context.document, "opinions") && !value
+            ? "Opinion pieces need a type."
+            : true,
+        ),
+    }),
+    defineField({
+      name: "multimediaType",
+      title: "Multimedia type",
+      type: "string",
+      group: "placement",
+      options: { list: [...MULTIMEDIA_TYPES], layout: "radio" },
+      hidden: ({ document }) => !isSection(document, "multimedia"),
+      validation: (Rule) =>
+        Rule.custom((value, context) =>
+          isSection(context.document, "multimedia") && !value
+            ? "Multimedia posts need a type."
+            : true,
+        ),
+    }),
+    defineField({
+      name: "headerStyle",
+      title: "Header style",
+      type: "string",
+      group: "content",
+      description:
+        "Overlay: full-screen photo with the headline over its lower-left corner; suits a dark lower-left and a short headline. Standard: banner photo with the headline centred beneath it.",
+      options: {
+        list: [
+          { title: "Standard", value: "standard" },
+          { title: "Overlay", value: "overlay" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "standard",
+      hidden: ({ document }) => !isMultimedia(document, "photo-essay"),
+    }),
+    defineField({
+      name: "videoUrl",
+      title: "YouTube URL",
+      type: "url",
+      group: "content",
+      hidden: ({ document }) => !isMultimedia(document, "video"),
+      validation: (Rule) =>
+        Rule.custom((value, context) =>
+          isMultimedia(context.document, "video") && !value
+            ? "Videos need a YouTube URL."
+            : true,
+        ),
+    }),
+    defineField({
+      name: "sponsor",
+      title: "Sponsor",
+      type: "string",
+      group: "placement",
+      description: 'Rendered as "Paid Post by [Sponsor]" above the headline.',
+      hidden: ({ document }) => !isSection(document, "sponsored"),
+      validation: (Rule) =>
+        Rule.custom((value, context) =>
+          isSection(context.document, "sponsored") && !value
+            ? "Sponsored posts must name the sponsor."
+            : true,
+        ),
+    }),
+    defineField({
+      name: "sponsorUrl",
+      title: "Sponsor link",
+      type: "url",
+      group: "placement",
+      hidden: ({ document }) => !isSection(document, "sponsored"),
+    }),
+    defineField({
+      name: "communitySlug",
+      title: "Community slug",
+      type: "string",
+      group: "placement",
+      description:
+        "Optional. The slug of the community this story is about, so it also appears on that community's page.",
+      hidden: ({ document }) => !isSection(document, "communities"),
     }),
     defineField({
       name: "communityName",
-      title: "Community Name",
+      title: "Community name",
       type: "string",
-      description: "Display name of the community. Only relevant for Impact Stories.",
-      hidden: ({ document }) => document?.articleType !== "Impact Story",
+      group: "placement",
+      hidden: ({ document }) => !isSection(document, "communities"),
     }),
-    // defineField({
-    //   name: "canonicalLink",
-    //   title: "Canonical Link",
-    //   type: "url",
-    //   description:
-    //     "If this post has been shared somewhere else, add a canonical url that links to it.",
-    // }),
+    defineField({
+      name: "description",
+      title: "Standfirst",
+      type: "text",
+      group: "content",
+      description: "One or two sentences under the headline (150-160 characters).",
+      rows: 4,
+    }),
     defineField({
       name: "date",
       title: "Date",
       type: "datetime",
+      group: "content",
       initialValue: () => new Date().toISOString(),
     }),
     defineField({
       name: "mainImage",
-      title: "Main Image",
+      title: "Main image",
       type: "image",
-      description:
-        "Upload an image for this blog post. Recommended size 1200 x 750",
+      group: "content",
+      description: "Recommended size 1200 x 750. Every photo needs a credit.",
       options: {
         hotspot: true,
         metadata: ["lqip"],
       },
-      fields: [
-        {
-          name: "alt",
-          title: "Alt",
-          type: "string",
-        },
-      ],
+      fields: imageCreditFields,
     }),
     defineField({
       name: "featured",
-      title: "Feature Post",
+      title: "Feature post",
       type: "boolean",
-      description: "Add this post to the list of featured posts",
+      group: "placement",
+      description: "Add this post to the Featured list beside articles",
     }),
     defineField({
       name: "categories",
-      title: "Categories",
+      title: "Tags",
       type: "array",
+      group: "placement",
+      description:
+        'Group coverage, e.g. Theatre, Music, Culture or BIMUN26. Printed at the foot of the article as "See more on".',
       of: [{ type: "reference", to: [{ type: category.name }] }],
-      // validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "isSimulation",
+      title: "BIMUN press simulation",
+      type: "boolean",
+      group: "placement",
+      description:
+        "Written by a BIMUN International Press Committee delegate. Adds the simulation banner and disclaimer.",
     }),
     defineField({
       name: "authors",
       title: "Authors",
       type: "array",
+      group: "people",
+      description:
+        "For editorials use The Torch Editorial Board. Sponsored posts carry no newsroom byline.",
       of: [{ type: "reference", to: [{ type: "Author" }] }],
-      // validation: (rule) => rule.required(),
+      validation: (Rule) =>
+        Rule.custom((value, context) => {
+          const doc = context.document as
+            | (PostDoc & { opinionType?: string })
+            | undefined;
+          if (
+            doc?.section === "opinions" &&
+            doc.opinionType === "op-ed" &&
+            Array.isArray(value) &&
+            value.length > 3
+          ) {
+            return "Op-eds are capped at three signatories.";
+          }
+          return true;
+        }),
+    }),
+    defineField({
+      name: "authorRoles",
+      title: "Role overrides",
+      type: "array",
+      group: "people",
+      description:
+        "Optional. Bylines use each author's role from their profile. Add an entry only when this piece should show a different role, e.g. the role they held when it was written.",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "authorRole",
+          fields: [
+            defineField({
+              name: "author",
+              type: "reference",
+              to: [{ type: "Author" }],
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: "role",
+              type: "string",
+              options: {
+                list: AUTHOR_ROLES.map((role) => ({ title: role, value: role })),
+              },
+              validation: (rule) => rule.required(),
+            }),
+          ],
+          preview: {
+            select: { title: "author.name", subtitle: "role" },
+          },
+        }),
+      ],
     }),
     defineField({
       name: "body",
-      title: "Post Body",
+      title: "Post body",
       type: "blockContent",
-      description: "Write your post content here",
+      group: "content",
+      hidden: ({ document }) =>
+        isMultimedia(document, "video") ||
+        isMultimedia(document, "image") ||
+        isMultimedia(document, "photo-essay"),
+    }),
+    defineField({
+      name: "photoEssay",
+      title: "Photo essay",
+      type: "photoEssayBody",
+      group: "content",
+      description:
+        "Add photos, pairs and short passages in order. Pick a layout for each photo; every photo needs a credit.",
+      hidden: ({ document }) => !isMultimedia(document, "photo-essay"),
     }),
     defineField({
       name: "isPublished",
-      title: "Publish Post",
+      title: "Publish post",
       type: "boolean",
+      group: "content",
       description: "Tick this if you will like to publish this post",
+    }),
+    defineField({
+      name: "articleType",
+      title: "Article type (legacy)",
+      type: "string",
+      description: "Replaced by Section. Kept so older posts still resolve.",
+      hidden: true,
+      readOnly: true,
     }),
   ],
   preview: {
@@ -132,20 +304,22 @@ export default defineType({
       isPublished: "isPublished",
       date: "date",
       media: "mainImage",
-      articleType: "articleType",
-      communityName: "communityName",
+      section: "section",
+      opinionType: "opinionType",
+      multimediaType: "multimediaType",
     },
-    prepare: (selection) => {
-      const { isPublished, date, articleType, communityName } = selection;
-
-      const type = articleType || "Post";
-      const community = (type === "Impact Story" && communityName) ? ` • ${communityName}` : "";
+    prepare: ({ title, isPublished, date, media, section, opinionType, multimediaType }) => {
+      const sectionTitle =
+        SECTIONS.find((s) => s.value === section)?.title ?? "No section";
+      const subtype = opinionType || multimediaType;
+      const label = subtype ? `${sectionTitle} / ${subtype}` : sectionTitle;
 
       return {
-        ...selection,
+        title,
+        media,
         subtitle: isPublished
-          ? `${new Date(date).toDateString()} • ${type}${community}`
-          : `Draft • ${type}${community}`,
+          ? `${new Date(date).toDateString()} • ${label}`
+          : `Draft • ${label}`,
       };
     },
   },
