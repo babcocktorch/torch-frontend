@@ -19,8 +19,6 @@ export const BACKEND_BASE_URL =
 
 export const THEME_KEY = "the-babcock-torch-theme";
 
-export const BUSINESS_URL = "https://business.babcocktorch.com";
-
 const logo = (src: string, width = 100, height = 100) => ({ src, width, height });
 
 export const IMAGES = {
