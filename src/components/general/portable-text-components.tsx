@@ -1,32 +1,33 @@
 import React from "react";
 import { urlFor } from "@/lib/sanity.client";
+import ImageCredit from "@/components/editorial/image-credit";
+import type { CreditedImage } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export const ptComponents = {
   types: {
-    image: ({ value }: { value: any }) => {
+    image: ({ value }: { value: CreditedImage }) => {
       if (!value?.asset?._ref) {
         return null;
       }
 
       return (
-        <div className="my-8">
+        <figure className={cn("my-8", value.wide && "lg:-mx-24")}>
           <img
             src={urlFor(value)
-              .width(1200)
-              .quality(100)
+              .width(value.wide ? 1600 : 1200)
+              .quality(90)
               .fit("max")
               .auto("format")
               .url()}
-            alt={value.alt || "Post Image"}
+            alt={value.alt || value.caption || ""}
             loading="lazy"
-            className="w-full h-auto rounded-sm"
+            className="w-full h-auto"
           />
-          {value.caption && (
-            <p className="text-sm text-muted-foreground mt-2 italic text-center">
-              {value.caption}
-            </p>
-          )}
-        </div>
+          <figcaption>
+            <ImageCredit image={value} />
+          </figcaption>
+        </figure>
       );
     },
   },
