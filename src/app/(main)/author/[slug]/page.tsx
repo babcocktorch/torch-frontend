@@ -1,14 +1,10 @@
-import { Separator } from "@/components/ui/separator";
+import { FeedItem } from "@/components/editorial/section-page";
 import { BASE_URL, PAGES } from "@/lib/constants";
-import { miller } from "@/lib/fonts";
 import { getAuthor, getAuthorPosts } from "@/lib/requests";
 import { urlFor } from "@/lib/sanity.client";
-import { cn, formatDate } from "@/lib/utils";
 import { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import React from "react";
 import { PortableText } from "@portabletext/react";
 
 export const dynamic = "force-dynamic";
@@ -99,6 +95,11 @@ const AuthorPage = async ({
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold font-miller">
               {author.name}
             </h1>
+            {author.role && (
+              <p className="-mt-2 text-sm uppercase tracking-widest text-gold font-semibold">
+                {author.role}
+              </p>
+            )}
 
             {isIPC && (
               <div className="mt-2 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white text-left max-w-2xl border border-[#3157CC]/30 shadow-md">
@@ -156,51 +157,10 @@ const AuthorPage = async ({
               No articles published yet.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-8">
-              {posts.map((post) => {
-                const postUrl = PAGES.post(post.slug);
-
-                return (
-                  <React.Fragment key={post._id}>
-                    <Link href={postUrl}>
-                      <div className="w-full flex flex-col md:flex-row items-start justify-between gap-6 cursor-pointer group">
-                        <div className="flex flex-row items-start gap-6 w-full">
-                          <p className="text-sm text-muted-foreground whitespace-nowrap pt-1">
-                            {formatDate(post.date)}
-                          </p>
-
-                          <div className="flex flex-col gap-2">
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                              {post.articleType !== "Opinion" ? (
-                                <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded">
-                                  Article
-                                </span>
-                              ) : (
-                                <span className="px-2 py-0.5 bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300 rounded">
-                                  Opinion
-                                </span>
-                              )}
-                            </div>
-
-                            <p
-                              className={cn(
-                                miller.className,
-                                "sm:text-lg lg:text-xl font-semibold group-hover:text-primary transition-colors",
-                              )}
-                            >
-                              {post.title}
-                            </p>
-                            <p className="text-muted-foreground">
-                              {post.description}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </Link>
-                    <Separator />
-                  </React.Fragment>
-                );
-              })}
+            <div className="border-t border-border">
+              {posts.map((post) => (
+                <FeedItem key={post._id} post={post} showSection />
+              ))}
             </div>
           )}
         </div>
