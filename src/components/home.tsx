@@ -1,86 +1,73 @@
-"use client";
-
-import Article from "@/components/article";
-import { Separator } from "@/components/ui/separator";
+import ContributorCTA from "@/components/general/contributor-cta";
+import TipCard from "@/components/editorial/tip-card";
+import { NewsGroup, StoryBlock } from "@/components/home/news-blocks";
+import { MostRead, RailModule } from "@/components/home/rail";
 import { IMAGES, PAGES } from "@/lib/constants";
-import { Fragment } from "react";
-import { PostType } from "@/lib/types";
-import { IoIosArrowForward } from "react-icons/io";
-import Opinion from "./opinion";
-import Link from "next/link";
-import ContributorCTA from "./general/contributor-cta";
-import EditorsPick from "./general/editors-pick";
+import type { PostType } from "@/lib/types";
 
 type HomeProps = {
-  posts: PostType[];
+  news: PostType[];
+  opinions: PostType[];
+  arts: PostType[];
+  blogs: PostType[];
   editorsPickSlugs: string[];
+  mostRead: PostType[];
 };
 
-const Home = ({ posts, editorsPickSlugs }: HomeProps) => {
-  // Separate news posts and opinions
-  const newsPosts = posts.filter((post) => post.articleType !== "Opinion");
-  const opinions = posts.filter((post) => post.articleType === "Opinion");
+const NEWS_GROUP_SIZE = 7;
+const MORE_NEWS_SIZE = 7;
 
-  // Find editor's picks from backend (slugs are already sorted newest-first)
-  // Fall back to first post if no picks are set
-  const editorsPickPosts: PostType[] =
-    editorsPickSlugs.length > 0
-      ? editorsPickSlugs
-          .map((slug) => newsPosts.find((post) => post.slug === slug))
-          .filter((post): post is PostType => !!post)
-      : newsPosts.slice(0, 1);
+/**
+ * The homepage carries News only. An editors' pick leads when one is set,
+ * otherwise the newest story. On mobile the rail folds into the column in
+ * the order the brief sets out, so its modules render in two places and
+ * show at one breakpoint each.
+ */
+const Home = ({
+  news,
+  opinions,
+  arts,
+  blogs,
+  editorsPickSlugs,
+  mostRead,
+}: HomeProps) => {
+  const lead =
+    editorsPickSlugs
+      .map((slug) => news.find((post) => post.slug === slug))
+      .find(Boolean) ?? news[0];
+  const rest = news.filter((post) => post !== lead);
+  const group = lead ? [lead, ...rest.slice(0, NEWS_GROUP_SIZE - 1)] : [];
+  const more = rest.slice(NEWS_GROUP_SIZE - 1, NEWS_GROUP_SIZE - 1 + MORE_NEWS_SIZE);
 
-  // Primary pick is the first (newest), secondary picks are the rest
-  const primaryPick = editorsPickPosts[0];
-  const secondaryPicks = editorsPickPosts.slice(1);
-
-  // Get other posts (excluding all editor's picks)
-  const pickSlugs = new Set(editorsPickPosts.map((p) => p.slug));
-  const otherNewsPosts = newsPosts.filter((post) => !pickSlugs.has(post.slug));
+  const opinionsModule = (
+    <RailModule title="Opinions" href={PAGES.opinions} posts={opinions} />
+  );
+  const blogModule = <RailModule title="Blog" href={PAGES.blogs} posts={blogs} limit={4} />;
 
   return (
-    <main className="w-full max-w-7xl flex flex-col items-center justify-start py-8 gap-8 px-6">
-      {/* Two-Column Layout: Articles + Opinions */}
-      <section className="w-full flex flex-col lg:flex-row gap-6">
-        {/* Left: Editor's Pick + All Remaining Articles */}
-        <div className="w-full lg:w-3/4 flex flex-col gap-6 lg:border-r lg:pr-6">
-          {/* Editor's Picks */}
-          {primaryPick && (
-            <EditorsPick
-              featuredPost={primaryPick}
-              secondaryPicks={secondaryPicks}
-            />
-          )}
-
-          <Separator />
-
-          {/* All remaining news articles */}
-          {otherNewsPosts.map((post, index) => (
-            <Fragment key={post._id}>
-              <Article post={post} />
-              {index < otherNewsPosts.length - 1 && <Separator />}
-            </Fragment>
-          ))}
+    <main className="w-full max-w-7xl flex flex-col py-8 gap-10 px-6">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-10">
+        <div className="flex flex-col gap-10 min-w-0">
+          <NewsGroup posts={group} />
+          <div className="lg:hidden">{opinionsModule}</div>
+          <TipCard />
+          <StoryBlock title="More News" href={PAGES.news} posts={more} />
         </div>
 
-        {/* Right: Opinions Sidebar (sticky) */}
-        <div className="w-full lg:w-1/4">
-          <div className="lg:sticky lg:top-32.5 flex flex-col gap-4">
-            <h6 className="flex items-center justify-start gap-1 font-medium hover:gap-1.5 cursor-pointer transition-all">
-              <Link href={PAGES.opinions} className="border-b-2 border-gold">
-                Opinions
-              </Link>{" "}
-              <IoIosArrowForward />
-            </h6>
+        <aside className="hidden lg:flex flex-col gap-10 lg:border-l lg:pl-6">
+          {opinionsModule}
+          <MostRead posts={mostRead} />
+          {blogModule}
+        </aside>
+      </div>
 
-            {opinions.slice(0, 10).map((post) => (
-              <Opinion key={post._id} post={post} />
-            ))}
-          </div>
-        </div>
-      </section>
+      <StoryBlock title="Arts" href={PAGES.arts} posts={arts} wide />
 
-      {/* CTA Section */}
+      <div className="lg:hidden flex flex-col gap-10">
+        <MostRead posts={mostRead} />
+        {blogModule}
+      </div>
+
       <ContributorCTA
         className="my-4"
         buttonText="Contribute Now"
