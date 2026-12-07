@@ -32,12 +32,6 @@ export default function AdminDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  useEffect(() => {
-    if (token) {
-      fetchArticles();
-    }
-  }, [token]);
-
   const fetchArticles = async () => {
     if (!token) return;
     setIsLoading(true);
@@ -73,6 +67,11 @@ export default function AdminDashboardPage() {
     featuredOpinion: articles.find((a) => a.isFeaturedOpinion),
   };
 
+  useEffect(() => {
+    if (token) {
+      fetchArticles();
+    }
+  }, [token]);
   return (
     <div className="space-y-6">
       {/* Header */}
