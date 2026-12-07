@@ -415,12 +415,6 @@ export default function AdminCommunitiesPage() {
     ...EMPTY_FORM,
   });
 
-  useEffect(() => {
-    if (token) {
-      fetchCommunities();
-    }
-  }, [token]);
-
   const fetchCommunities = async () => {
     if (!token) return;
     setIsLoading(true);
@@ -565,6 +559,11 @@ export default function AdminCommunitiesPage() {
     });
   };
 
+  useEffect(() => {
+    if (token) {
+      fetchCommunities();
+    }
+  }, [token]);
   return (
     <div className="space-y-6">
       {/* Header */}
