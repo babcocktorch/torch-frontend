@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import Link from "next/link";
 import SectionHeading from "@/components/editorial/section-heading";
 import { postUrl } from "@/lib/posts";
@@ -18,7 +18,7 @@ const EditorsChoice = ({ posts }: { posts: PostType[] }) => {
       <SectionHeading title="Editors' Choice" />
       {top.mainImage?.asset && (
         <Link href={postUrl(top)} className="block relative aspect-[3/2] overflow-hidden mb-3">
-          <Image
+          <SanityImage
             src={urlFor(top.mainImage).width(700).height(467).fit("crop").auto("format").url()}
             alt={top.mainImage.alt || top.title}
             fill
