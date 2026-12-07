@@ -1,56 +1,72 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Search } from "lucide-react";
+import { RiMenuSearchLine } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { MAJOR_CATEGORIES } from "@/lib/constants";
-import { cn } from "@/lib/utils";
-import { Search } from "lucide-react";
-import { Input } from "../ui/input";
+import {
+  BUSINESS_URL,
+  NAV_BAR,
+  NAV_MENU_SECTIONS,
+  PAGES,
+} from "@/lib/constants";
 import IdeaSubmission from "./idea-submission";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { RiMenuSearchLine } from "react-icons/ri";
 
+const itemClass =
+  "w-full justify-start bg-transparent hover:bg-muted text-black dark:text-white";
+
+const MenuHeading = ({ children }: { children: React.ReactNode }) => (
+  <p className="px-4 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+    {children}
+  </p>
+);
+
+/** The nav menu: search, every section, then the utility links. */
 const Sidebar = () => {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const close = () => setIsOpen(false);
 
   const handleSearch = () => {
     if (searchTerm.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchTerm)}`);
-      setIsOpen(false);
+      router.push(PAGES.search(searchTerm));
+      close();
       setSearchTerm("");
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      handleSearch();
     }
   };
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetTrigger>
+      <SheetTrigger aria-label="Open menu">
         <RiMenuSearchLine className="w-6 h-auto dark:text-white text-black cursor-pointer" />
       </SheetTrigger>
-      <SheetContent side="left" onOpenAutoFocus={(e) => e.preventDefault()}>
-        <SheetHeader></SheetHeader>
-        <div className="flex flex-col gap-2 p-4">
-          <div className="flex flex-col sm:flex-row gap-2">
+      <SheetContent
+        side="left"
+        className="overflow-y-auto"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        <SheetHeader>
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+        </SheetHeader>
+        <div className="flex flex-col gap-1 p-4 pt-0">
+          <div className="flex flex-col sm:flex-row gap-2 mb-2">
             <Input
               placeholder="Search"
               className="w-full justify-start bg-muted dark:text-white text-black"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={handleKeyDown}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             />
             <Button
               onClick={handleSearch}
@@ -62,28 +78,32 @@ const Sidebar = () => {
             </Button>
           </div>
 
-          {MAJOR_CATEGORIES.filter((c) => !c.expiresAt || c.expiresAt > new Date()).map((c, i) => (
-            <Link href={c.href} key={i}>
-              <Button
-                key={i}
-                className={cn(
-                  "w-full justify-start bg-transparent hover:bg-muted text-black dark:text-white",
-                  c.name === "BIMUN26" && "text-[#3157CC] dark:text-[#5c82fb] font-semibold"
-                )}
-              >
-                {c.name}
-              </Button>
-            </Link>
+          <MenuHeading>Sections</MenuHeading>
+          {[...NAV_BAR, ...NAV_MENU_SECTIONS].map((item) => (
+            <Button key={item.href} asChild className={itemClass}>
+              <Link href={item.href} onClick={close}>
+                {item.name}
+              </Link>
+            </Button>
           ))}
 
-          <IdeaSubmission />
+          <MenuHeading>The Torch</MenuHeading>
+          <Button asChild className={itemClass}>
+            <Link href={PAGES.subscribe} onClick={close}>
+              Subscribe
+            </Link>
+          </Button>
+          <IdeaSubmission
+            trigger={<Button className={itemClass}>Submit a Story</Button>}
+          />
+          <Button asChild className={itemClass}>
+            <a href={BUSINESS_URL}>Advertise</a>
+          </Button>
+          <IdeaSubmission
+            defaultType="News Tip"
+            trigger={<Button className={itemClass}>Tips</Button>}
+          />
         </div>
-        {/* <SheetFooter>
-          <Button type="submit">Save changes</Button>
-          <SheetClose asChild>
-            <Button variant="outline">Close</Button>
-          </SheetClose>
-        </SheetFooter> */}
       </SheetContent>
     </Sheet>
   );
