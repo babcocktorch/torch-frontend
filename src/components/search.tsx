@@ -1,15 +1,12 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import { FeedItem } from "@/components/editorial/section-page";
 import { PAGES } from "@/lib/constants";
-import { miller } from "@/lib/fonts";
 import { searchPosts } from "@/lib/requests";
-import { PostType } from "@/lib/types";
-import { cn, formatDate } from "@/lib/utils";
-import Link from "next/link";
+import type { PostType } from "@/lib/types";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { IoSearchOutline } from "react-icons/io5";
 
 const SearchContent = () => {
@@ -21,8 +18,6 @@ const SearchContent = () => {
   const [results, setResults] = useState<PostType[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  const posts = results.filter((post) => post.articleType !== "Opinion");
-  const opinions = results.filter((post) => post.articleType === "Opinion");
   const hasSearched = queryTerm.trim().length > 0;
 
   const performSearch = async (term: string) => {
@@ -54,9 +49,9 @@ const SearchContent = () => {
     const debounceTimer = setTimeout(() => {
       if (inputValue !== queryTerm) {
         if (inputValue.trim()) {
-          router.push(`/search?q=${encodeURIComponent(inputValue)}`);
+          router.push(PAGES.search(inputValue));
         } else {
-          router.push("/search");
+          router.push(PAGES.search(""));
         }
       }
     }, 500);
@@ -101,105 +96,11 @@ const SearchContent = () => {
             &ldquo;{queryTerm}&rdquo;
           </p>
 
-          {posts.length > 0 && (
-            <div className="flex flex-col gap-6">
-              <h2 className="text-xl sm:text-2xl lg:text-3xl font-semibold font-miller">
-                Articles
-              </h2>
-
-              <div className="grid grid-cols-1 gap-8">
-                {posts.map((post) => {
-                  const postUrl = PAGES.post(post.slug);
-
-                  return (
-                    <React.Fragment key={post._id}>
-                      <Link href={postUrl}>
-                        <div className="w-full flex flex-col md:flex-row items-start justify-between gap-6 cursor-pointer group">
-                          <div className="flex flex-row items-start gap-6 w-full">
-                            <p className="text-sm text-muted-foreground whitespace-nowrap pt-1">
-                              {formatDate(post.date)}
-                            </p>
-
-                            <div className="flex flex-col gap-2">
-                              <p
-                                className={cn(
-                                  miller.className,
-                                  "sm:text-lg lg:text-xl font-semibold group-hover:text-primary transition-colors",
-                                )}
-                              >
-                                {post.title}
-                              </p>
-                              <p className="text-muted-foreground">
-                                {post.description}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
-                                By{" "}
-                                <span className="font-primary font-medium">
-                                  {post.authors.map((a) => a.name).join(", ")}
-                                </span>
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </Link>
-                      <Separator />
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {opinions.length > 0 && (
-            <div className="flex flex-col gap-6">
-              <h2 className="text-xl sm:text-2xl lg:text-3xl font-semibold font-miller">
-                Opinions
-              </h2>
-
-              <div className="grid grid-cols-1 gap-8">
-                {opinions.map((opinion) => {
-                  const opinionUrl = PAGES.post(opinion.slug);
-
-                  return (
-                    <React.Fragment key={opinion._id}>
-                      <Link href={opinionUrl}>
-                        <div className="w-full flex flex-col md:flex-row items-start justify-between gap-6 cursor-pointer group">
-                          <div className="flex flex-row items-start gap-6 w-full">
-                            <p className="text-sm text-muted-foreground whitespace-nowrap pt-1">
-                              {formatDate(opinion.date)}
-                            </p>
-
-                            <div className="flex flex-col gap-2">
-                              <p
-                                className={cn(
-                                  miller.className,
-                                  "sm:text-lg lg:text-xl font-semibold group-hover:text-primary transition-colors",
-                                )}
-                              >
-                                {opinion.title}
-                              </p>
-                              <p className="text-muted-foreground">
-                                {opinion.description}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
-                                By{" "}
-                                <span className="font-primary font-medium">
-                                  {opinion.authors
-                                    .map((o) => o.name)
-                                    .join(", ")}
-                                </span>
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </Link>
-                      <Separator />
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <div className="border-t border-border">
+            {results.map((post) => (
+              <FeedItem key={post._id} post={post} showSection />
+            ))}
+          </div>
         </div>
       )}
     </main>
