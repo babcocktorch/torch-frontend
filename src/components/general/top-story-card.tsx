@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import { urlFor } from "@/lib/sanity.client";
 import Link from "next/link";
 import { PostType } from "@/lib/types";
@@ -34,7 +34,7 @@ export const TopStoryCard = ({ post }: { post: PostType }) => {
         className="w-24 h-20 lg:w-28 lg:h-20 shrink-0 relative overflow-hidden bg-muted block z-0"
       >
         {post.mainImage?.asset ? (
-          <Image
+          <SanityImage
             quality={100}
             src={urlFor(post.mainImage)
               .width(200)
