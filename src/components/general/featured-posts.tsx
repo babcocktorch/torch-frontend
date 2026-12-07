@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import Link from "next/link";
 import { getFeaturedPosts } from "@/lib/requests";
 import { postUrl } from "@/lib/posts";
@@ -20,7 +20,7 @@ const FeaturedPosts = async ({ slug }: { slug: string }) => {
             className="flex flex-col gap-3 p-3 rounded-lg border group"
           >
             {post.mainImage?.asset ? (
-              <Image
+              <SanityImage
                 src={urlFor(post.mainImage).width(400).height(230).fit("crop").auto("format").url()}
                 width={400}
                 height={230}
