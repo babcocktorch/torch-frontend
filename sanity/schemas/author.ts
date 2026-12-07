@@ -1,4 +1,5 @@
 import {defineField, defineType} from 'sanity'
+import {AUTHOR_ROLES} from './taxonomy'
 
 export default defineType({
   name: 'Author',
@@ -18,6 +19,16 @@ export default defineType({
       options: {
         source: 'name',
         maxLength: 96,
+      },
+    }),
+    defineField({
+      name: 'role',
+      title: 'Role',
+      type: 'string',
+      description:
+        'Shown in bylines as "By [Name], [Role]". Leave empty for collective bylines such as the Editorial Board. Can be overridden per article.',
+      options: {
+        list: AUTHOR_ROLES.map((role) => ({title: role, value: role})),
       },
     }),
     defineField({
@@ -45,6 +56,7 @@ export default defineType({
   preview: {
     select: {
       title: 'name',
+      subtitle: 'role',
       media: 'image',
     },
   },
