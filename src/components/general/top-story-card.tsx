@@ -2,13 +2,14 @@ import Image from "next/image";
 import { urlFor } from "@/lib/sanity.client";
 import Link from "next/link";
 import { PostType } from "@/lib/types";
-import { PAGES } from "@/lib/constants";
+import { postUrl as urlOf } from "@/lib/posts";
+import { sectionLabelText } from "@/components/editorial/section-label";
+import { SECTION_PAGES } from "@/lib/posts";
 
 export const TopStoryCard = ({ post }: { post: PostType }) => {
-  const postUrl = post.slug === "#" ? "#" : PAGES.post(post.slug);
-  const categoryLabel = post.categories?.[0]?.title || "News";
-  const categorySlug = post.categories?.[0]?.slug || "news";
-  const categoryUrl = PAGES.tag(categorySlug);
+  const postUrl = urlOf(post);
+  const categoryLabel = sectionLabelText(post);
+  const categoryUrl = SECTION_PAGES[post.section];
 
   return (
     <div className="group flex items-start gap-4">
@@ -32,7 +33,7 @@ export const TopStoryCard = ({ post }: { post: PostType }) => {
         href={postUrl}
         className="w-24 h-20 lg:w-28 lg:h-20 shrink-0 relative overflow-hidden bg-muted block z-0"
       >
-        {post.mainImage ? (
+        {post.mainImage?.asset ? (
           <Image
             quality={100}
             src={urlFor(post.mainImage)
