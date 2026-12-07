@@ -1,5 +1,5 @@
 import { BASE_URL, IMAGES, PAGES } from "@/lib/constants";
-import { getMastheadGuards, getMastheadMembers } from "@/lib/requests";
+import { getMastheadGuards, getMastheadMembers, getPolicyMarkdown } from "@/lib/requests";
 import { Metadata } from "next";
 import MastheadHome from "@/components/masthead/home";
 
@@ -32,12 +32,13 @@ export const metadata: Metadata = {
 };
 
 const MastheadPage = async () => {
-  const [guards, members] = await Promise.all([
+  const [guards, members, policy] = await Promise.all([
     getMastheadGuards(),
     getMastheadMembers(),
+    getPolicyMarkdown(),
   ]);
 
-  return <MastheadHome guards={guards} members={members} />;
+  return <MastheadHome guards={guards} members={members} policy={policy} />;
 };
 
 export default MastheadPage;
