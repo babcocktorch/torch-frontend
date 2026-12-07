@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import Link from "next/link";
 import { CardByline } from "@/components/editorial/byline";
 import { postUrl } from "@/lib/posts";
@@ -21,7 +21,7 @@ const StoryImage = ({
 }) => (
   <Link href={postUrl(post)} className={cn("block overflow-hidden bg-muted", className)}>
     {post.mainImage?.asset ? (
-      <Image
+      <SanityImage
         src={urlFor(post.mainImage).width(width).height(height).fit("crop").auto("format").url()}
         alt={post.mainImage.alt || post.title}
         width={width}
