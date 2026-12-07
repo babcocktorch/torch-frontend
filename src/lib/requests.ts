@@ -5,16 +5,19 @@ import {
   BACKEND_BASE_URL,
   BASE_URL,
 } from "./constants";
+import { POLICY_MARKDOWN } from "./policy-content";
 import { sanityClient } from "./sanity.client";
 import {
   AuthorType,
   Community,
   CommunitySubmission,
   CreateSubmissionRequest,
-  ImpactStoryType,
+  MastheadGuard,
+  MastheadMember,
   OpinionAuthor,
+  OpinionType,
   PostType,
-  GalleryAlbum,
+  Section,
 } from "./types";
 
 export const submitIdea = async (details: FormData) => {
@@ -35,95 +38,167 @@ export const submitIdea = async (details: FormData) => {
   }
 };
 
+// ============================================
+// Posts
+// ============================================
+
 /**
- * Fetch public articles from backend to get visibility info
+ * Section for a post. Posts created before the section field existed fall
+ * back to their legacy article type or Blogs tag until they are migrated.
  */
-const fetchBackendPublicArticles = async (): Promise<{
+const SECTION_EXPR = `coalesce(section, select(
+  articleType == "Opinion" => "opinions",
+  articleType == "Impact Story" => "communities",
+  "blogs" in categories[]->slug.current => "blogs",
+  "news"
+))`;
+
+const CREDIT = `"credit": credit->{ name, "slug": slug.current }`;
+
+const POST_FIELDS = `
+  _id,
+  title,
+  "slug": slug.current,
+  description,
+  date,
+  isPublished,
+  featured,
+  "section": ${SECTION_EXPR},
+  "opinionType": coalesce(opinionType, select(articleType == "Opinion" => "op-ed")),
+  multimediaType,
+  headerStyle,
+  videoUrl,
+  sponsor,
+  sponsorUrl,
+  communitySlug,
+  communityName,
+  "isSimulation": coalesce(isSimulation, "bimun26-ipc" in categories[]->slug.current),
+  mainImage{ ..., ${CREDIT} },
+  "categories": categories[]->{ title, "slug": slug.current },
+  "authors": authors[]->{ _id, name, "slug": slug.current, image, role },
+  "roleOverrides": authorRoles[]{ "authorId": author._ref, role }
+`;
+
+const FULL_POST_FIELDS = `
+  ${POST_FIELDS},
+  body[]{ ..., _type == "image" => { ..., ${CREDIT} } },
+  photoEssay[]{
+    ...,
+    _type == "photoBlock" => { ..., image{ ..., ${CREDIT} } },
+    _type == "photoPair" => {
+      ...,
+      first{ ..., ${CREDIT} },
+      second{ ..., ${CREDIT} }
+    }
+  }
+`;
+
+type BackendInfo = {
+  /** False when the backend could not be reached. */
+  ok: boolean;
   publicSlugs: Set<string>;
   editorsPickSlugs: string[];
   featuredOpinionSlug: string | null;
-  readCounts: Record<string, number>;
-  controversialStats: Record<
-    string,
-    {
-      upvotes: number;
-      downvotes: number;
-      agreePct: number;
-      disagreePct: number;
-      controversialScore: number;
-    }
-  >;
-}> => {
+  /** Reads per slug over the trailing seven days. */
+  readCounts: Map<string, number>;
+};
+
+const EMPTY_BACKEND_INFO: BackendInfo = {
+  ok: false,
+  publicSlugs: new Set(),
+  editorsPickSlugs: [],
+  featuredOpinionSlug: null,
+  readCounts: new Map(),
+};
+
+/**
+ * Visibility, editor's picks and read counts from the backend. Cached for
+ * a couple of minutes so Most Read is not recomputed on every request.
+ */
+const getBackendInfo = async (): Promise<BackendInfo> => {
   try {
     const response = await fetch(
       BACKEND_BASE_URL + BACKEND_API_ROUTES.public.articlesSort,
-      { next: { revalidate: 60 } }, // Cache for 60 seconds
+      { next: { revalidate: 120 } },
     );
 
     if (!response.ok) {
       console.error("Failed to fetch backend articles");
-      return {
-        publicSlugs: new Set(),
-        editorsPickSlugs: [],
-        featuredOpinionSlug: null,
-        readCounts: {},
-        controversialStats: {},
-      };
+      return EMPTY_BACKEND_INFO;
     }
 
     const data = await response.json();
     const articles = (data.data?.articles as any[]) || [];
 
-    const publicSlugs = new Set<string>();
-    const readCounts: Record<string, number> = {};
-    const controversialStats: Record<string, any> = {};
-
-    articles.forEach((a) => {
-      publicSlugs.add(a.slug);
-      readCounts[a.slug] = a.readCount || 0;
-      controversialStats[a.slug] = {
-        upvotes: a.upvotes ?? 0,
-        downvotes: a.downvotes ?? 0,
-        agreePct: a.agreePct ?? 50,
-        disagreePct: a.disagreePct ?? 50,
-        controversialScore: a.controversialScore ?? 0,
-      };
-    });
-
-    // Get all editor's picks, sorted by creation date descending (newest first)
-    const editorsPicks = articles
+    const editorsPickSlugs = articles
       .filter((a) => a.isEditorsPick)
       .sort(
         (a, b) =>
           new Date(b.createdAt || b.lastSyncedAt).getTime() -
           new Date(a.createdAt || a.lastSyncedAt).getTime(),
       )
-      .map((a) => a.slug);
-
-    const featuredOpinion = articles.find((a) => a.isFeaturedOpinion);
+      .map((a) => a.slug as string);
 
     return {
-      publicSlugs,
-      editorsPickSlugs: editorsPicks,
-      featuredOpinionSlug: featuredOpinion?.slug || null,
-      readCounts,
-      controversialStats,
+      ok: true,
+      publicSlugs: new Set(articles.map((a) => a.slug as string)),
+      editorsPickSlugs,
+      featuredOpinionSlug:
+        articles.find((a) => a.isFeaturedOpinion)?.slug ?? null,
+      readCounts: new Map(
+        articles.map((a) => [a.slug as string, (a.readCount as number) || 0]),
+      ),
     };
   } catch (error) {
     console.error("Failed to fetch backend articles:", error);
-    return {
-      publicSlugs: new Set(),
-      editorsPickSlugs: [],
-      featuredOpinionSlug: null,
-      readCounts: {},
-      controversialStats: {},
-    };
+    return EMPTY_BACKEND_INFO;
   }
 };
 
 /**
- * Check if a single article is public via backend
+ * Published posts matching a GROQ filter that are also public in the
+ * backend, newest first.
  */
+const fetchPublicPosts = async (
+  filter: string,
+  params: Record<string, unknown> = {},
+): Promise<{ posts: PostType[]; info: BackendInfo }> => {
+  const query = groq`*[_type == "Post" && isPublished == true && ${filter}] | order(date desc) { ${POST_FIELDS} }`;
+
+  try {
+    const [posts, info] = await Promise.all([
+      sanityClient.fetch<PostType[]>(query, params),
+      getBackendInfo(),
+    ]);
+
+    return {
+      posts: posts.filter((post) => info.publicSlugs.has(post.slug)),
+      info,
+    };
+  } catch (error) {
+    console.error("Failed to fetch posts:", error);
+    return { posts: [], info: EMPTY_BACKEND_INFO };
+  }
+};
+
+const NOT_SPONSORED = `${SECTION_EXPR} != "sponsored"`;
+
+/**
+ * The five most-read posts over the last week. Empty when the counter is
+ * unavailable or nothing has been read, so callers hide the module rather
+ * than show a stale or empty list.
+ */
+const mostRead = (posts: PostType[], info: BackendInfo, limit = 5) => {
+  if (!info.ok) return [];
+
+  return posts
+    .filter((post) => post.section !== "sponsored")
+    .map((post) => ({ ...post, readCount: info.readCounts.get(post.slug) ?? 0 }))
+    .filter((post) => post.readCount > 0)
+    .sort((a, b) => b.readCount - a.readCount)
+    .slice(0, limit);
+};
+
 export const isArticlePublic = async (slug: string): Promise<boolean> => {
   try {
     const response = await fetch(
@@ -137,280 +212,197 @@ export const isArticlePublic = async (slug: string): Promise<boolean> => {
   }
 };
 
-export const getPosts = async (): Promise<{
-  posts: PostType[];
-  editorsPickSlugs: string[];
-}> => {
-  const postsQuery = groq`
-  *[_type == "Post" && isPublished == true && (articleType == "Post" || articleType == "Opinion" || !defined(articleType))] | order(date desc) {
-    _id,
-    title,
-    "slug": slug.current,
-    mainImage,
-    description,
-    date,
-    isPublished,
-    featured,
-    articleType,
-    categories[]->{
-      title,
-      "slug": slug.current
-    },
-    authors[]->{
-      name
-    }
-  }
-`;
+/** Everything the homepage needs: sections, picks and the site-wide Most Read. */
+export const getHomepage = async () => {
+  const { posts, info } = await fetchPublicPosts(NOT_SPONSORED);
+  const inSection = (section: Section) =>
+    posts.filter((post) => post.section === section);
 
-  try {
-    // Fetch both Sanity posts and backend visibility info in parallel
-    const [postsData, backendInfo] = await Promise.all([
-      sanityClient.fetch(postsQuery),
-      fetchBackendPublicArticles(),
-    ]);
-
-    const allPosts = postsData as PostType[];
-
-    // Filter posts to only include those that are public in backend
-    const filteredPosts = allPosts.filter((post) =>
-      backendInfo.publicSlugs.has(post.slug),
-    );
-
-    return {
-      posts: filteredPosts,
-      editorsPickSlugs: backendInfo.editorsPickSlugs,
-    };
-  } catch (error) {
-    console.error("Failed to fetch posts:", error);
-    return { posts: [], editorsPickSlugs: [] };
-  }
+  return {
+    news: inSection("news"),
+    opinions: inSection("opinions"),
+    arts: inSection("arts"),
+    blogs: inSection("blogs"),
+    editorsPickSlugs: info.editorsPickSlugs,
+    mostRead: mostRead(posts, info),
+  };
 };
 
-export const getOpinions = async (): Promise<{
-  opinions: PostType[];
-  featuredOpinionSlug: string | null;
-}> => {
-  const opinionsQuery = groq`
-  *[_type == "Post" && isPublished == true && articleType == "Opinion"] | order(date desc) {
-    _id,
-    title,
-    "slug": slug.current,
-    mainImage,
-    description,
-    date,
-    isPublished,
-    featured,
-    articleType,
-    categories[]->{
-      title,
-      "slug": slug.current
-    },
-    authors[]->{
-      name
-    }
-  }
-`;
-
-  try {
-    // Fetch both Sanity opinions and backend visibility info in parallel
-    const [opinionsData, backendInfo] = await Promise.all([
-      sanityClient.fetch(opinionsQuery),
-      fetchBackendPublicArticles(),
-    ]);
-
-    const allOpinions = opinionsData as PostType[];
-
-    // Filter opinions to only include those that are public in backend, then populate read count
-    const filteredOpinions = allOpinions
-      .filter((opinion) => backendInfo.publicSlugs.has(opinion.slug))
-      .map((opinion) => ({
-        ...opinion,
-        readCount: backendInfo.readCounts[opinion.slug] || 0,
-        ...(backendInfo.controversialStats[opinion.slug] || {}),
-      }));
-
-    return {
-      opinions: filteredOpinions,
-      featuredOpinionSlug: backendInfo.featuredOpinionSlug,
-    };
-  } catch (error) {
-    console.error("Failed to fetch opinions:", error);
-    return { opinions: [], featuredOpinionSlug: null };
-  }
+/** Posts in one section, optionally narrowed to a tag. */
+export const getSectionPosts = async (
+  section: Section,
+  tagSlug?: string,
+): Promise<PostType[]> => {
+  const tagFilter = tagSlug ? ` && $tagSlug in categories[]->slug.current` : "";
+  const { posts } = await fetchPublicPosts(
+    `${SECTION_EXPR} == $section${tagFilter}`,
+    { section, tagSlug },
+  );
+  return posts;
 };
+
+export const getOpinionsPage = async () => {
+  const [{ posts: opinions, info }, editorsChoiceSlugs] = await Promise.all([
+    fetchPublicPosts(`${SECTION_EXPR} == "opinions"`),
+    sanityClient
+      .fetch<string[] | null>(
+        groq`*[_id == "editorsChoice"][0].picks[]->slug.current`,
+      )
+      .catch(() => null),
+  ]);
+
+  const bySlug = new Map(opinions.map((o) => [o.slug, o]));
+  const editorsChoice = (editorsChoiceSlugs ?? [])
+    .map((slug) => bySlug.get(slug))
+    .filter((o): o is PostType => !!o)
+    .slice(0, 5);
+
+  return {
+    opinions,
+    featuredOpinionSlug: info.featuredOpinionSlug,
+    editorsChoice,
+    mostRead: mostRead(opinions, info),
+    authors: getOpinionAuthors(opinions),
+  };
+};
+
+export const getOpinionsByType = async (type: OpinionType) => {
+  const { posts } = await fetchPublicPosts(`${SECTION_EXPR} == "opinions"`);
+  return posts.filter((post) => (post.opinionType ?? "op-ed") === type);
+};
+
+/** Featured posts for the article sidebar. Never includes sponsored work. */
+export const getFeaturedPosts = async (excludeSlug: string) => {
+  const { posts } = await fetchPublicPosts(
+    `featured == true && slug.current != $excludeSlug && ${NOT_SPONSORED}`,
+    { excludeSlug },
+  );
+  return posts;
+};
+
+/** Posts for the Communities section, optionally for one community. */
+export const getCommunityPosts = async (communitySlug?: string) => {
+  const communityFilter = communitySlug
+    ? ` && communitySlug == $communitySlug`
+    : "";
+  const { posts } = await fetchPublicPosts(
+    `${SECTION_EXPR} == "communities"${communityFilter}`,
+    { communitySlug },
+  );
+  return posts;
+};
+
+/** Every public post, sponsored included, for the sitemap. */
+export const getAllPublicPosts = async () =>
+  (await fetchPublicPosts("true")).posts;
 
 export const searchPosts = async (searchTerm: string): Promise<PostType[]> => {
-  if (!searchTerm || searchTerm.trim() === "") {
-    return [];
-  }
+  if (!searchTerm.trim()) return [];
 
-  const searchQuery = groq`
-  *[_type == "Post" && isPublished == true && (
-    title match $searchTerm ||
-    description match $searchTerm
-  )] | order(date desc) {
-    _id,
-    title,
-    "slug": slug.current,
-    mainImage,
-    description,
-    date,
-    isPublished,
-    featured,
-    articleType,
-    categories[]->{
-      title,
-      "slug": slug.current
-    },
-    authors[]->{
-      name
-    }
-  }
-`;
-
-  try {
-    // Fetch both search results and backend visibility info in parallel
-    const [searchResults, backendInfo] = await Promise.all([
-      sanityClient.fetch(searchQuery, {
-        searchTerm: `*${searchTerm}*`,
-      }),
-      fetchBackendPublicArticles(),
-    ]);
-
-    const allResults = searchResults as PostType[];
-
-    // Filter results to only include those that are public in backend
-    const filteredResults = allResults.filter((post) =>
-      backendInfo.publicSlugs.has(post.slug),
-    );
-
-    return filteredResults;
-  } catch (error) {
-    console.error("Failed to search posts:", error);
-
-    return [];
-  }
+  const { posts } = await fetchPublicPosts(
+    `(title match $searchTerm || description match $searchTerm)`,
+    { searchTerm: `*${searchTerm}*` },
+  );
+  return posts;
 };
 
 export const getPostsByTag = async (tagSlug: string): Promise<PostType[]> => {
-  // Query posts where one of the category slugs (lowercase, hyphenated title) matches the tagSlug
-  const tagQuery = groq`
-  *[_type == "Post" && isPublished == true && $tagSlug in categories[]->slug.current] | order(date desc) {
-    _id,
-    title,
-    "slug": slug.current,
-    mainImage,
-    description,
-    date,
-    isPublished,
-    featured,
-    articleType,
-    categories[]->{
-      title,
-      "slug": slug.current
-    },
-    authors[]->{
-      name
-    }
-  }
-`;
-
-  try {
-    const [postsData, backendInfo] = await Promise.all([
-      sanityClient.fetch(tagQuery, { tagSlug }),
-      fetchBackendPublicArticles(),
-    ]);
-
-    const allPosts = postsData as PostType[];
-
-    // Filter results to only include those that are public in backend
-    const filteredResults = allPosts.filter((post) => {
-      return backendInfo.publicSlugs.has(post.slug);
-    });
-
-    return filteredResults;
-  } catch (error) {
-    console.error("Failed to fetch posts by tag:", error);
-    return [];
-  }
+  const { posts } = await fetchPublicPosts(
+    `$tagSlug in categories[]->slug.current`,
+    { tagSlug },
+  );
+  return posts;
 };
 
-export const getAuthor = async (slug: string) => {
-  const authorQuery = groq`
-  *[_type == "Author" && slug.current == $slug][0] {
-    _id,
-    name,
-    "slug": slug.current,
-    image,
-    bio
-  }
-`;
+export const getTag = async (tagSlug: string) =>
+  sanityClient
+    .fetch<{ title: string } | null>(
+      groq`*[_type == "Category" && slug.current == $tagSlug][0]{ title }`,
+      { tagSlug },
+    )
+    .catch(() => null);
 
+/** A single published post with its full body. */
+export const getPost = async (slug: string): Promise<PostType | null> => {
   try {
-    const authorData = await sanityClient.fetch(authorQuery, { slug });
-
-    return authorData as AuthorType;
+    return await sanityClient.fetch<PostType | null>(
+      groq`*[_type == "Post" && isPublished == true && slug.current == $slug][0] { ${FULL_POST_FIELDS} }`,
+      { slug },
+    );
   } catch (error) {
-    console.error("Failed to fetch author:", error);
-
+    console.error(`Failed to fetch post ${slug}:`, error);
     return null;
   }
 };
 
-/**
- * Get all authors from Sanity (for sitemap generation)
- * Only returns authors that have slugs defined.
- */
-export const getAllAuthors = async (): Promise<AuthorType[]> => {
-  const allAuthorsQuery = groq`
-  *[_type == "Author" && defined(slug.current)] {
-    _id,
-    name,
-    "slug": slug.current,
-    image
-  }
-`;
-
+export const getAuthor = async (slug: string) => {
   try {
-    const authors = await sanityClient.fetch(allAuthorsQuery);
-    return authors as AuthorType[];
+    return await sanityClient.fetch<AuthorType | null>(
+      groq`*[_type == "Author" && slug.current == $slug][0] {
+        _id, name, "slug": slug.current, image, bio, role
+      }`,
+      { slug },
+    );
+  } catch (error) {
+    console.error("Failed to fetch author:", error);
+    return null;
+  }
+};
+
+/** Authors with slugs, for the sitemap. */
+export const getAllAuthors = async (): Promise<AuthorType[]> => {
+  try {
+    return await sanityClient.fetch<AuthorType[]>(
+      groq`*[_type == "Author" && defined(slug.current)] { _id, name, "slug": slug.current }`,
+    );
   } catch (error) {
     console.error("Failed to fetch all authors:", error);
     return [];
   }
 };
 
+/** An author's posts. Sponsored work carries no newsroom byline. */
 export const getAuthorPosts = async (authorSlug: string) => {
-  const authorPostsQuery = groq`
-  *[_type == "Post" && isPublished == true && $authorSlug in authors[]->slug.current] | order(date desc) {
-    _id,
-    title,
-    "slug": slug.current,
-    mainImage,
-    description,
-    date,
-    isPublished,
-    featured,
-    articleType,
-    categories[]->{
-      title
-    },
-    authors[]->{
-      name,
-      "slug": slug.current
+  const { posts } = await fetchPublicPosts(
+    `$authorSlug in authors[]->slug.current && ${NOT_SPONSORED}`,
+    { authorSlug },
+  );
+  return posts;
+};
+
+/** Opinion writers ranked by how many pieces they have published. */
+const getOpinionAuthors = (opinions: PostType[]): OpinionAuthor[] => {
+  const authorMap = new Map<string, OpinionAuthor>();
+
+  for (const opinion of opinions) {
+    for (const author of opinion.authors ?? []) {
+      const existing = authorMap.get(author.name);
+      if (existing) {
+        existing.opinionCount += 1;
+      } else {
+        authorMap.set(author.name, {
+          name: author.name,
+          slug: author.slug || null,
+          opinionCount: 1,
+        });
+      }
     }
   }
-`;
 
+  return Array.from(authorMap.values()).sort(
+    (a, b) => b.opinionCount - a.opinionCount,
+  );
+};
+
+/** The policy page text from Sanity, or the original text until it exists. */
+export const getPolicyMarkdown = async () => {
   try {
-    const postsData = await sanityClient.fetch(authorPostsQuery, {
-      authorSlug, // 👈 Match the parameter
-    });
-
-    return postsData as PostType[];
-  } catch (error) {
-    console.error("Failed to fetch author posts:", error);
-    return [];
+    const body = await sanityClient.fetch<string | null>(
+      groq`*[_id == "policyPage"][0].body`,
+    );
+    return body || POLICY_MARKDOWN;
+  } catch {
+    return POLICY_MARKDOWN;
   }
 };
 
@@ -430,39 +422,6 @@ export const getWeather = async () => {
 
     return { temp: 0, condition: "" };
   }
-};
-
-export const getOpinionAuthors = async (): Promise<OpinionAuthor[]> => {
-  // Get all opinions and extract unique authors with their opinion counts
-  const { opinions } = await getOpinions();
-
-  const authorMap = new Map<string, OpinionAuthor>();
-
-  for (const opinion of opinions) {
-    const authorNames = opinion.authors.map((a) => ({
-      name: a.name,
-      slug: a.slug,
-    }));
-
-    for (const authorName of authorNames) {
-      const existing = authorMap.get(authorName.name);
-
-      if (existing) {
-        existing.opinionCount += 1;
-      } else {
-        authorMap.set(authorName.name, {
-          name: authorName.name,
-          slug: authorName.slug || null,
-          opinionCount: 1,
-        });
-      }
-    }
-  }
-
-  // Sort by opinion count (descending)
-  return Array.from(authorMap.values()).sort(
-    (a, b) => b.opinionCount - a.opinionCount,
-  );
 };
 
 // Torch AI Chat (legacy JSON body from older deployments)
@@ -699,15 +658,8 @@ export const submitCommunityContent = async (
 };
 
 // ============================================
-// Article Read Tracking & Reactions
+// Article Read Tracking
 // ============================================
-
-import {
-  MastheadGuard,
-  MastheadMember,
-  ReactionsData,
-  ReactionType,
-} from "./types";
 
 /**
  * Track an article read (fire-and-forget, silent)
@@ -719,83 +671,6 @@ export const trackArticleRead = async (slug: string): Promise<void> => {
     });
   } catch {
     // Silently fail — read tracking should never impact UX
-  }
-};
-
-/**
- * Get reaction counts and user's current reaction for an article
- */
-export const getArticleReactions = async (
-  slug: string,
-): Promise<ReactionsData> => {
-  try {
-    const response = await fetch(
-      BACKEND_BASE_URL + BACKEND_API_ROUTES.public.reactions(slug),
-    );
-
-    if (!response.ok) {
-      return {
-        reactions: { upvote: 0, downvote: 0 },
-        total: 0,
-        userReaction: null,
-      };
-    }
-
-    const result = await response.json();
-    return result.data as ReactionsData;
-  } catch {
-    return {
-      reactions: { upvote: 0, downvote: 0 },
-      total: 0,
-      userReaction: null,
-    };
-  }
-};
-
-/**
- * Submit or update a reaction on an article
- */
-export const submitReaction = async (
-  slug: string,
-  reactionType: ReactionType,
-): Promise<ReactionsData | null> => {
-  try {
-    const response = await fetch(
-      BACKEND_BASE_URL + BACKEND_API_ROUTES.public.react(slug),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reactionType }),
-      },
-    );
-
-    if (!response.ok) return null;
-
-    const result = await response.json();
-    return result.data as ReactionsData;
-  } catch {
-    return null;
-  }
-};
-
-/**
- * Remove user's reaction from an article
- */
-export const removeReaction = async (
-  slug: string,
-): Promise<ReactionsData | null> => {
-  try {
-    const response = await fetch(
-      BACKEND_BASE_URL + BACKEND_API_ROUTES.public.react(slug),
-      { method: "DELETE" },
-    );
-
-    if (!response.ok) return null;
-
-    const result = await response.json();
-    return result.data as ReactionsData;
-  } catch {
-    return null;
   }
 };
 
@@ -856,196 +731,5 @@ export const getMastheadMembers = async (): Promise<MastheadMember[]> => {
   } catch (error) {
     console.error("Failed to fetch masthead members:", error);
     return [];
-  }
-};
-
-// ============================================
-// Impact Stories Functions
-// ============================================
-
-const IMPACT_STORY_PROJECTION = `{
-  _id,
-  title,
-  "slug": slug.current,
-  description,
-  communitySlug,
-  communityName,
-  date,
-  mainImage,
-  authors[]->{
-    name,
-    "slug": slug.current,
-    image
-  },
-  body,
-  isPublished,
-  featured,
-  articleType
-}`;
-
-/**
- * Get all published impact stories, ordered by date descending.
- * Featured stories appear first.
- */
-export const getImpactStories = async (): Promise<ImpactStoryType[]> => {
-  const query = groq`
-  *[_type == "Post" && articleType == "Impact Story" && isPublished == true] | order(featured desc, date desc) ${IMPACT_STORY_PROJECTION}
-`;
-
-  try {
-    const stories = await sanityClient.fetch(query);
-    return stories as ImpactStoryType[];
-  } catch (error) {
-    console.error("Failed to fetch impact stories:", error);
-    return [];
-  }
-};
-
-/**
- * Get published impact stories for a specific community.
- */
-export const getImpactStoriesByCommunity = async (
-  communitySlug: string,
-): Promise<ImpactStoryType[]> => {
-  const query = groq`
-  *[_type == "Post" && articleType == "Impact Story" && isPublished == true && communitySlug == $communitySlug] | order(featured desc, date desc) ${IMPACT_STORY_PROJECTION}
-`;
-
-  try {
-    const stories = await sanityClient.fetch(query, { communitySlug });
-    return stories as ImpactStoryType[];
-  } catch (error) {
-    console.error(
-      `Failed to fetch impact stories for community ${communitySlug}:`,
-      error,
-    );
-    return [];
-  }
-};
-
-/**
- * Get a single impact story by its slug.
- */
-export const getImpactStory = async (
-  slug: string,
-): Promise<ImpactStoryType | null> => {
-  const query = groq`
-  *[_type == "Post" && articleType == "Impact Story" && slug.current == $slug][0] ${IMPACT_STORY_PROJECTION}
-`;
-
-  try {
-    const story = await sanityClient.fetch(query, { slug });
-    return story as ImpactStoryType | null;
-  } catch (error) {
-    console.error(`Failed to fetch impact story ${slug}:`, error);
-    return null;
-  }
-};
-
-// ============================================
-// Gallery Functions
-// ============================================
-
-export const getGalleryAlbums = async (): Promise<GalleryAlbum[]> => {
-  const query = groq`
-  *[_type == "galleryAlbum"] | order(date desc) {
-    _id,
-    title,
-    description,
-    category,
-    date,
-    photoCount,
-    coverImage,
-    externalUrl
-  }
-`;
-
-  try {
-    const albums = await sanityClient.fetch(query);
-    return albums as GalleryAlbum[];
-  } catch (error) {
-    console.error("Failed to fetch gallery albums:", error);
-    return [];
-  }
-};
-
-// ============================================
-// Comments Functions
-// ============================================
-import { CommentData } from "./types";
-
-export const getComments = async (
-  slug: string,
-  page: number = 1,
-  limit: number = 10,
-): Promise<{
-  comments: CommentData[];
-  totalComments: number;
-  hasMore: boolean;
-}> => {
-  try {
-    const response = await fetch(
-      `${BACKEND_BASE_URL}${BACKEND_API_ROUTES.public.comments(slug)}?page=${page}&limit=${limit}`,
-      { next: { revalidate: 10 } },
-    );
-    if (!response.ok) return { comments: [], totalComments: 0, hasMore: false };
-    const result = await response.json();
-    return result.data || { comments: [], totalComments: 0, hasMore: false };
-  } catch (error) {
-    console.error("Failed to fetch comments:", error);
-    return { comments: [], totalComments: 0, hasMore: false };
-  }
-};
-
-export const getReplies = async (
-  slug: string,
-  parentId: string,
-  page: number = 1,
-  limit: number = 10,
-): Promise<{
-  replies: CommentData[];
-  totalReplies: number;
-  hasMore: boolean;
-}> => {
-  try {
-    const response = await fetch(
-      `${BACKEND_BASE_URL}${BACKEND_API_ROUTES.public.comments(slug)}/replies/${parentId}?page=${page}&limit=${limit}`,
-      { next: { revalidate: 10 } },
-    );
-    if (!response.ok) return { replies: [], totalReplies: 0, hasMore: false };
-    const result = await response.json();
-    return result.data || { replies: [], totalReplies: 0, hasMore: false };
-  } catch (error) {
-    console.error("Failed to fetch replies:", error);
-    return { replies: [], totalReplies: 0, hasMore: false };
-  }
-};
-
-export const submitComment = async (
-  slug: string,
-  body: string,
-  parentId?: string,
-): Promise<{ success: boolean; error?: string }> => {
-  try {
-    const response = await fetch(
-      BACKEND_BASE_URL + BACKEND_API_ROUTES.public.comments(slug),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body, parentId }),
-      },
-    );
-
-    const result = await response.json();
-    if (!response.ok) {
-      return {
-        success: false,
-        error: result.message || "Failed to submit comment",
-      };
-    }
-    return { success: true };
-  } catch (error) {
-    console.error("Failed to submit comment:", error);
-    return { success: false, error: "Network error" };
   }
 };
