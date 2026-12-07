@@ -15,7 +15,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
-  BUSINESS_URL,
   NAV_BAR,
   NAV_MENU_SECTIONS,
   PAGES,
@@ -97,7 +96,7 @@ const Sidebar = () => {
             trigger={<Button className={itemClass}>Submit a Story</Button>}
           />
           <Button asChild className={itemClass}>
-            <a href={BUSINESS_URL}>Advertise</a>
+            <a href={PAGES.business}>Advertise</a>
           </Button>
           <IdeaSubmission
             defaultType="News Tip"
