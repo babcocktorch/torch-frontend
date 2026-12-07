@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import Link from "next/link";
 import { IoArrowForward } from "react-icons/io5";
 import { CardByline } from "@/components/editorial/byline";
@@ -43,7 +43,7 @@ export const FeedItem = ({
         href={postUrl(post)}
         className="relative shrink-0 w-28 sm:w-44 aspect-[3/2] overflow-hidden bg-muted"
       >
-        <Image
+        <SanityImage
           src={urlFor(post.mainImage).width(400).height(267).fit("crop").auto("format").url()}
           alt={post.mainImage.alt || post.title}
           fill
