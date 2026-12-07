@@ -15,61 +15,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { useSubscribe } from "@/components/editorial/subscribe-box";
 
 interface SubscribeModalProps {
   trigger?: React.ReactNode;
 }
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const SubscribeModal = ({ trigger }: SubscribeModalProps) => {
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { email, setEmail, loading, subscribe } = useSubscribe();
 
   const handleSubscribe = async () => {
-    const trimmed = email.trim();
-
-    if (!trimmed) {
-      toast.error("Please enter your email address.");
-      return;
-    }
-
-    if (!EMAIL_REGEX.test(trimmed)) {
-      toast.error("Please enter a valid email address.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const res = await fetch("/api/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmed }),
-      });
-
-      if (res.status === 409) {
-        toast.info("You're already subscribed!");
-        setOpen(false);
-        setEmail("");
-        return;
-      }
-
-      if (!res.ok) {
-        toast.error("Something went wrong. Please try again.");
-        return;
-      }
-
-      toast.success("You're subscribed! Welcome to The Torch.");
-      setEmail("");
-      setOpen(false);
-    } catch {
-      toast.error("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    if (await subscribe()) setOpen(false);
   };
 
   return (
