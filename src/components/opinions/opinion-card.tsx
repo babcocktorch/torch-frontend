@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import Link from "next/link";
 import { CardByline } from "@/components/editorial/byline";
 import SectionHeading from "@/components/editorial/section-heading";
@@ -35,7 +35,7 @@ export const OpinionCard = ({ post }: { post: PostType }) => (
   <article className="flex flex-col gap-2.5">
     <Link href={postUrl(post)} className="block relative aspect-[3/2] overflow-hidden bg-muted mb-1">
       {post.mainImage?.asset ? (
-        <Image
+        <SanityImage
           src={urlFor(post.mainImage).width(800).height(533).fit("crop").auto("format").url()}
           alt={post.mainImage.alt || post.title}
           fill
@@ -109,7 +109,7 @@ export const FeaturedOpinion = ({ post }: { post: PostType }) => (
     <div className="relative w-full aspect-4/5 sm:aspect-16/10 overflow-hidden bg-black">
       <Link href={postUrl(post)} className="absolute inset-0" aria-label={post.title}>
         {post.mainImage?.asset ? (
-          <Image
+          <SanityImage
             src={urlFor(post.mainImage).width(1400).height(875).fit("crop").auto("format").url()}
             alt={post.mainImage.alt || post.title}
             fill
@@ -121,7 +121,7 @@ export const FeaturedOpinion = ({ post }: { post: PostType }) => (
           <Placeholder />
         )}
       </Link>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/95 via-black/70 to-transparent pt-28 pb-5 px-5 sm:px-7 flex flex-col gap-2">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/95 via-black/80 to-transparent pt-40 pb-5 px-5 sm:px-7 flex flex-col gap-2">
         <TypeLabel post={post} className="text-gold" />
         <h2 className="font-miller text-xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight">
           <Link href={postUrl(post)} className="pointer-events-auto hover:underline underline-offset-4">
