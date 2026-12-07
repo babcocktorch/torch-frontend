@@ -19,133 +19,59 @@ export const BACKEND_BASE_URL =
 
 export const THEME_KEY = "the-babcock-torch-theme";
 
+export const BUSINESS_URL = "https://business.babcocktorch.com";
+
+const logo = (src: string, width = 100, height = 100) => ({ src, width, height });
+
 export const IMAGES = {
   logos: {
-    big_moore_white: {
-      src: "/logos/torch_logotype_big_moore_white.svg",
-      width: 100,
-      height: 100,
-    },
-    engravers_old_eng_white: {
-      src: "/logos/torch_logotype_engravers_old_eng_white.svg",
-      width: 100,
-      height: 100,
-    },
-    engravers_old_eng_gold: {
-      src: "/logos/torch_logotype_engravers_old_eng_gold.svg",
-      width: 100,
-      height: 100,
-    },
-    engravers_old_eng_black: {
-      src: "/logos/torch_logotype_engravers_old_eng_black.svg",
-      width: 100,
-      height: 100,
-    },
-    big_moore_gold: {
-      src: "/logos/torch_logotype_big_moore_gold.svg",
-      width: 100,
-      height: 100,
-    },
-    qt_fraktur_white: {
-      src: "/logos/torch_logotype_qt_fraktur_white.svg",
-      width: 100,
-      height: 100,
-    },
-    qt_fraktur_gold: {
-      src: "/logos/torch_logotype_qt_fraktur_gold.svg",
-      width: 100,
-      height: 100,
-    },
-    qt_fraktur_black: {
-      src: "/logos/torch_logotype_qt_fraktur_black.svg",
-      width: 100,
-      height: 100,
-    },
-    majuyan_fraktur_black: {
-      src: "/logos/torch_logotype_majuyan_fraktur_black.svg",
-      width: 100,
-      height: 100,
-    },
-    majuyan_fraktur_white: {
-      src: "/logos/torch_logotype_majuyan_fraktur_white.svg",
-      width: 100,
-      height: 100,
-    },
-    majuyan_fraktur_gold: {
-      src: "/logos/torch_logotype_majuyan_fraktur_gold.svg",
-      width: 100,
-      height: 100,
-    },
-    osgard_black: {
-      src: "/logos/torch_logotype_osgard_stencil_black_horizontal.svg",
-      width: 100,
-      height: 100,
-    },
-    osgard_white: {
-      src: "/logos/torch_logotype_osgard_stencil_white_horizontal.svg",
-      width: 100,
-      height: 100,
-    },
-    osgard_gold: {
-      src: "/logos/torch_logotype_osgard_stencil_gold_horizontal.svg",
-      width: 100,
-      height: 100,
-    },
-    logo_white: {
-      src: "/logos/torch_white.svg",
-      width: 100,
-      height: 100,
-    },
-    logo_gold: {
-      src: "/logos/torch_gold.svg",
-      width: 100,
-      height: 100,
-    },
-    logo: {
-      src: "/logos/logo.png",
-      width: 3290,
-      height: 3290,
-    },
+    osgard_white: logo("/logos/torch_logotype_osgard_stencil_white_horizontal.svg"),
+    osgard_gold: logo("/logos/torch_logotype_osgard_stencil_gold_horizontal.svg"),
+    logo_white: logo("/logos/torch_white.svg"),
+    logo_gold: logo("/logos/torch_gold.svg"),
+    logo: logo("/logos/logo.png", 3290, 3290),
   },
-  contributor_cta: {
-    src: "/images/contributor_cta.webp",
-    width: 3264,
-    height: 2448,
-  },
-  contributor_cta_opinions: {
-    src: "/images/contributor_cta_2.webp",
-    width: 4032,
-    height: 3024,
-  },
-  bimun_logo: {
-    src: "/images/bimun_logo.jpg",
-    width: 600,
-    height: 480,
-  },
+  /** The gold torch mark used on section banners and the subscribe box. */
+  torch_motif: logo("/images/torch-motif.svg", 772, 836),
+  contributor_cta: logo("/images/contributor_cta.webp", 3264, 2448),
+  contributor_cta_opinions: logo("/images/contributor_cta_2.webp", 4032, 3024),
+  bimun_logo: logo("/images/bimun_logo.jpg", 600, 480),
 };
+
+export const OPINION_TYPE_PATHS = {
+  editorial: "editorials",
+  "op-ed": "op-eds",
+  letter: "letters",
+} as const;
 
 export const PAGES = {
   home: "/",
+  news: "/news",
   opinions: "/opinions",
-  top_stories: "/top-stories",
-  ask_the_torch_ai: "/ask-the-torch-ai",
-  blogs: "/blogs",
+  opinionType: (type: keyof typeof OPINION_TYPE_PATHS) =>
+    `/opinions/${OPINION_TYPE_PATHS[type]}`,
+  arts: "/arts",
   communities: "/communities",
   community: (slug: string) => `/communities/${slug}`,
-  business: "/business",
-  vendors: "/vendors",
-  alumni: "/alumni",
-  calendar: "/calendar",
-  maps: "/maps",
-  gallery: "/gallery",
+  blogs: "/blogs",
+  multimedia: "/multimedia",
   streaming: "/streaming",
   masthead: "/masthead",
+  sponsored: "/sponsored",
+  subscribe: "/subscribe",
   policy: "/policy",
-  search: (query?: string) => "/search" + (query ? `?query=${query}` : ""),
+  top_stories: "/top-stories",
+  ask_the_torch_ai: "/ask-the-torch-ai",
+  business: "/business",
+  vendors: "/vendors",
+  search: (query?: string) =>
+    "/search" + (query ? `?q=${encodeURIComponent(query)}` : ""),
   tag: (slug: string) => `/tags/${slug}`,
   post: (slug: string) => `/p/${slug}`,
+  sponsoredPost: (slug: string) => `/sponsored/${slug}`,
+  video: (slug: string) => `/video/${slug}`,
+  image: (slug: string) => `/image/${slug}`,
   author: (slug: string) => `/author/${slug}`,
-  impactStory: (slug: string) => `/p/${slug}`,
 };
 
 export const CREDENTIALS = {
@@ -165,40 +91,24 @@ export const CREDENTIALS = {
   qstash_next_signing_key: process.env.QSTASH_NEXT_SIGNING_KEY!,
 };
 
-export const MAJOR_CATEGORIES = [
-  // { name: "Torch AI", href: PAGES.ask_the_torch_ai },
+/** The navigation bar, in order. Arts sits directly after Opinions. */
+export const NAV_BAR = [
   { name: "News", href: PAGES.home },
-  {
-    name: "BIMUN26 IPC",
-    href: PAGES.tag("bimun26-ipc"),
-    expiresAt: new Date("2026-08-31T00:00:00+01:00"),
-  },
   { name: "Opinions", href: PAGES.opinions },
-  // { name: "Blogs", href: PAGES.blogs },
+  { name: "Arts", href: PAGES.arts },
   { name: "Communities", href: PAGES.communities },
-  { name: "Gallery", href: PAGES.gallery },
-  { name: "Streaming", href: PAGES.streaming },
-  // { name: "Calendar", href: PAGES.calendar },
-  // { name: "Maps", href: PAGES.maps },
+  { name: "Blogs", href: PAGES.blogs },
+  { name: "Multimedia", href: PAGES.multimedia },
   { name: "Masthead", href: PAGES.masthead },
 ];
 
-export const MINOR_CATEGORIES = [
-  {
-    name: "Subscribe to The Torch",
-    href: "https://www.youtube.com/@babcocktorch",
-    external: true,
-  },
-  {
-    name: "Submit a Story",
-    href: "#submit",
-    external: false,
-  },
-  {
-    name: "View Communities at Babcock",
-    href: PAGES.communities,
-    external: false,
-  },
+/**
+ * Sections reached from the nav menu only. Streaming is idle most of the
+ * time; move it into NAV_BAR while a broadcast period is running.
+ */
+export const NAV_MENU_SECTIONS = [
+  { name: "Streaming", href: PAGES.streaming },
+  { name: "Sponsored", href: PAGES.sponsored },
 ];
 
 export const API_ROUTES = {
@@ -214,7 +124,6 @@ export const ADMIN_PAGES = {
   articles: "/admin/articles",
   communities: "/admin/communities",
   submissions: "/admin/submissions",
-  comments: "/admin/comments",
 };
 
 export const BACKEND_API_ROUTES = {
@@ -225,7 +134,6 @@ export const BACKEND_API_ROUTES = {
     me: "/api/v2/admin/auth/me",
     logout: "/api/v2/admin/auth/logout",
   },
-  // Admin article endpoints
   admin: {
     syncArticles: "/api/v2/admin/articles/sync",
     articles: "/api/v2/admin/articles",
@@ -234,7 +142,6 @@ export const BACKEND_API_ROUTES = {
     editorsPick: (id: string) => `/api/v2/admin/articles/${id}/editors-pick`,
     featuredOpinion: (id: string) =>
       `/api/v2/admin/articles/${id}/featured-opinion`,
-    articleStats: (id: string) => `/api/v2/admin/articles/${id}/stats`,
     // Community management
     communities: "/api/v2/admin/communities",
     community: (id: string) => `/api/v2/admin/communities/${id}`,
@@ -242,10 +149,6 @@ export const BACKEND_API_ROUTES = {
     submissions: "/api/v2/admin/submissions",
     submission: (id: string) => `/api/v2/admin/submissions/${id}`,
     submissionStatus: (id: string) => `/api/v2/admin/submissions/${id}/status`,
-    // Comment management
-    comments: "/api/v2/admin/comments",
-    commentStatus: (id: string) => `/api/v2/admin/comments/${id}/status`,
-    comment: (id: string) => `/api/v2/admin/comments/${id}`,
   },
   // Public article endpoints
   public: {
@@ -253,13 +156,9 @@ export const BACKEND_API_ROUTES = {
     articlesSort: "/api/v2/articles/sort",
     article: (slug: string) => `/api/v2/articles/${slug}`,
     trackRead: (slug: string) => `/api/v2/reads/${slug}/read`,
-    reactions: (slug: string) => `/api/v2/reactions/${slug}/reactions`,
-    react: (slug: string) => `/api/v2/reactions/${slug}/react`,
     // Public community endpoints
     communities: "/api/v2/communities",
     community: (slug: string) => `/api/v2/communities/${slug}`,
-    // Comments
-    comments: (slug: string) => `/api/v2/comments/${slug}`,
   },
   // Public submission endpoint
   submissions: {
@@ -303,7 +202,6 @@ export const SOCIAL_MEDIA = [
 // Torch AI Chat Configuration
 export const TORCH_AI = {
   endpoint: "https://santacl-bkg.hf.space/chat",
-  default_user_id: "torch-ai-guest",
   default_profile: {
     name: "Torch AI User",
     level: "Guest",
