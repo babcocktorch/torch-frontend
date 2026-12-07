@@ -1,60 +1,46 @@
-import { PAGES } from "@/lib/constants";
-import { miller } from "@/lib/fonts";
-import { getPosts } from "@/lib/requests";
-import { urlFor } from "@/lib/sanity.client";
-import { cn } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
+import { getFeaturedPosts } from "@/lib/requests";
+import { postUrl } from "@/lib/posts";
+import { urlFor } from "@/lib/sanity.client";
 
+/** Featured posts beside an article. Sponsored work never appears here. */
 const FeaturedPosts = async ({ slug }: { slug: string }) => {
-  const { posts } = await getPosts();
+  const posts = await getFeaturedPosts(slug);
+  if (posts.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-4">
-      {posts.map((post) =>
-        post.featured === true &&
-        post.isPublished === true &&
-        post.slug !== slug ? (
-          <article key={post._id} className="flex lg:flex-row flex-col">
-            <Link
-              href={PAGES.post(post.slug)}
-              className="flex flex-col gap-4 p-3 rounded-lg border"
-            >
-              {post.mainImage ? (
-                <Image
-                  quality={100}
-                  src={urlFor(post.mainImage)
-                    .width(400)
-                    .quality(100)
-                    .fit("max")
-                    .auto("format")
-                    .url()}
-                  width={400}
-                  height={230}
-                  alt={post.mainImage.alt || "Post Image"}
-                  loading="lazy"
-                  className="w-full h-auto rounded-sm"
-                />
-              ) : (
-                <div className="w-full h-57.5 bg-linear-to-br from-gold/20 to-gold/5 rounded-sm flex items-center justify-center">
-                  <span className="text-gold/40 text-4xl font-miller">T</span>
-                </div>
-              )}
-              <div className="max-w-lg">
-                <h2
-                  className={cn("text-lg font-medium mb-4", miller.className)}
-                >
-                  {post.title}
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  {post.description.slice(0, 80).padEnd(83, "...")}
-                </p>
-              </div>
-            </Link>
-          </article>
-        ) : null,
-      )}
-    </div>
+    <section className="border-b pb-6">
+      <h3 className="lg:text-lg font-semibold tracking-tight mb-4">Featured</h3>
+      <div className="flex flex-col gap-4">
+        {posts.map((post) => (
+          <Link
+            key={post._id}
+            href={postUrl(post)}
+            className="flex flex-col gap-3 p-3 rounded-lg border group"
+          >
+            {post.mainImage?.asset ? (
+              <Image
+                src={urlFor(post.mainImage).width(400).height(230).fit("crop").auto("format").url()}
+                width={400}
+                height={230}
+                alt={post.mainImage.alt || post.title}
+                loading="lazy"
+                className="w-full h-auto rounded-sm"
+              />
+            ) : null}
+            <h4 className="font-miller text-lg font-medium group-hover:text-gold transition-colors">
+              {post.title}
+            </h4>
+            {post.description && (
+              <p className="text-muted-foreground text-sm line-clamp-2">
+                {post.description}
+              </p>
+            )}
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 };
 
