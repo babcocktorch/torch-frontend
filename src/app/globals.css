@@ -204,3 +204,31 @@ input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Article body measure: roughly 65-75 characters per line. */
+.article-measure {
+  max-width: 68ch;
+}
+
+/* Drop cap on the opening paragraph of feature and photo essay bodies. */
+.drop-cap > p:first-of-type::first-letter {
+  float: left;
+  font-family: "Miller Banner", serif;
+  font-size: 3.6em;
+  line-height: 0.85;
+  padding: 0.08em 0.1em 0 0;
+  color: var(--color-gold);
+}
+
+.dark .drop-cap > p:first-of-type::first-letter {
+  color: var(--foreground);
+}
+
+/* Masthead colour: the logo is gold in light mode and white in dark mode. */
+.text-masthead {
+  color: var(--color-gold);
+}
+
+.dark .text-masthead {
+  color: var(--foreground);
+}
