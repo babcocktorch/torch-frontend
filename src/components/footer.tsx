@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  BUSINESS_URL,
   IMAGES,
   NAV_BAR,
   NAV_MENU_SECTIONS,
@@ -68,7 +67,7 @@ const Footer = () => {
             <h3 className="font-semibold text-base mb-6">Support</h3>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li>
-                <a href={BUSINESS_URL} className="hover:opacity-70 transition">
+                <a href={PAGES.business} className="hover:opacity-70 transition">
                   Advertise
                 </a>
               </li>
