@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,6 +28,8 @@ import { submitIdea } from "@/lib/requests";
 
 interface IdeaSubmissionProps {
   trigger?: React.ReactNode;
+  /** Preselects the submission type, e.g. "News Tip" for tip prompts. */
+  defaultType?: SubmissionType;
 }
 
 const SUBMISSION_TYPES = [
@@ -55,11 +59,13 @@ const PLACEHOLDERS: Record<SubmissionType, string> = {
   Other: "Tell us everything we need to know.",
 };
 
-const IdeaSubmission = ({ trigger }: IdeaSubmissionProps) => {
+const IdeaSubmission = ({ trigger, defaultType }: IdeaSubmissionProps) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [submissionType, setSubmissionType] = useState<SubmissionType | "">("");
+  const [submissionType, setSubmissionType] = useState<SubmissionType | "">(
+    defaultType ?? "",
+  );
   const [details, setDetails] = useState({
     name: "",
     contact: "",
@@ -139,7 +145,7 @@ const IdeaSubmission = ({ trigger }: IdeaSubmissionProps) => {
 
     toast.success("Submitted successfully.");
 
-    setSubmissionType("");
+    setSubmissionType(defaultType ?? "");
     setDetails({
       name: "",
       contact: "",
