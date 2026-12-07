@@ -2,12 +2,11 @@ import { SitemapStream, streamToPromise } from "sitemap";
 import { Readable } from "stream";
 import { NextResponse } from "next/server";
 import { PAGES, BASE_URL } from "@/lib/constants";
+import { postUrl } from "@/lib/posts";
 import {
-  getPosts,
-  getOpinions,
-  getCommunities,
   getAllAuthors,
-  getImpactStories,
+  getAllPublicPosts,
+  getCommunities,
 } from "@/lib/requests";
 
 // ISR: regenerate every hour
@@ -23,18 +22,20 @@ const STATIC_PAGE_CONFIG: Record<
 > = {
   "/": { priority: 1.0, changefreq: "daily" },
   "/top-stories": { priority: 0.9, changefreq: "daily" },
+  "/news": { priority: 0.9, changefreq: "daily" },
   "/opinions": { priority: 0.9, changefreq: "daily" },
+  "/arts": { priority: 0.8, changefreq: "daily" },
+  "/blogs": { priority: 0.7, changefreq: "weekly" },
+  "/multimedia": { priority: 0.7, changefreq: "weekly" },
   "/communities": { priority: 0.7, changefreq: "weekly" },
   "/streaming": { priority: 0.7, changefreq: "weekly" },
-  "/gallery": { priority: 0.7, changefreq: "weekly" },
   "/masthead": { priority: 0.5, changefreq: "monthly" },
   "/policy": { priority: 0.5, changefreq: "monthly" },
   "/ask-the-torch-ai": { priority: 0.5, changefreq: "monthly" },
-  "/search": { priority: 0.5, changefreq: "monthly" },
 };
 
-/** Pages to explicitly exclude from the sitemap */
-const EXCLUDED_PAGES = new Set(["/business", "/vendors", "/alumni"]);
+/** Pages to explicitly exclude from the sitemap. Paid posts stay out. */
+const EXCLUDED_PAGES = new Set(["/business", "/vendors", "/sponsored"]);
 
 /**
  * Extracts all static page paths from the PAGES constant.
@@ -62,52 +63,22 @@ function getStaticPages(): { url: string; changefreq: string; priority: number }
 }
 
 export const GET = async () => {
-  // Fetch all dynamic content in parallel
-  const [
-    { posts },
-    { opinions },
-    communitiesResult,
-    authors,
-    impactStories,
-  ] = await Promise.all([
-    getPosts(),
-    getOpinions(),
+  const [posts, communitiesResult, authors] = await Promise.all([
+    getAllPublicPosts(),
     getCommunities(),
     getAllAuthors(),
-    getImpactStories(),
   ]);
 
   const communities = communitiesResult.data || [];
-
-  // Build static page links
   const staticLinks = getStaticPages();
 
-  // Build article links (de-duplicated by slug)
-  const articleSlugs = new Set<string>();
-  const articleLinks: { url: string; changefreq: string; priority: number }[] = [];
-
-  for (const post of posts) {
-    if (!articleSlugs.has(post.slug)) {
-      articleSlugs.add(post.slug);
-      articleLinks.push({
-        url: `/p/${post.slug}`,
-        changefreq: "weekly",
-        priority: 0.8,
-      });
-    }
-  }
-
-  // Add opinions (de-duplicate with articles since they share /p/{slug})
-  for (const opinion of opinions) {
-    if (!articleSlugs.has(opinion.slug)) {
-      articleSlugs.add(opinion.slug);
-      articleLinks.push({
-        url: `/p/${opinion.slug}`,
-        changefreq: "weekly",
-        priority: 0.8,
-      });
-    }
-  }
+  const articleLinks = posts
+    .filter((post) => post.section !== "sponsored")
+    .map((post) => ({
+      url: postUrl(post),
+      changefreq: "weekly",
+      priority: 0.8,
+    }));
 
   // Build community links
   const communityLinks = communities.map((community) => ({
@@ -125,20 +96,12 @@ export const GET = async () => {
       priority: 0.6,
     }));
 
-  // Build impact story links
-  const impactStoryLinks = impactStories.map((story) => ({
-    url: `/communities/stories/${story.slug}`,
-    changefreq: "weekly",
-    priority: 0.6,
-  }));
-
   // Combine all links
   const links = [
     ...staticLinks,
     ...articleLinks,
     ...communityLinks,
     ...authorLinks,
-    ...impactStoryLinks,
   ];
 
   const stream = new SitemapStream({
