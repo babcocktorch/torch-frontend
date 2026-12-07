@@ -7,7 +7,7 @@ const ImpactStoryRedirectPage = async ({
   params: Promise<{ slug: string }>;
 }) => {
   const { slug } = await params;
-  redirect(PAGES.impactStory(slug));
+  redirect(PAGES.post(slug));
 };
 
 export default ImpactStoryRedirectPage;
