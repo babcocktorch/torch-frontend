@@ -2,7 +2,7 @@
 
 import { MastheadGuard, MastheadMember } from "@/lib/types";
 import { urlFor } from "@/lib/sanity.client";
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import { cn } from "@/lib/utils";
 import React, { useState } from "react";
 import { FaXTwitter } from "react-icons/fa6";
@@ -57,7 +57,7 @@ const MemberCard = ({ member }: MemberCardProps) => {
         {/* Grayscale image wrapper */}
         <div className="absolute inset-0" style={{ filter: "grayscale(100%)" }}>
           {imageUrl ? (
-            <Image
+            <SanityImage
               src={imageUrl}
               alt={member.name}
               fill
@@ -416,7 +416,7 @@ const MastheadHome = ({ guards, members, policy }: MastheadHomeProps) => {
                       {/* Image Column */}
                       <div className="aspect-4/3 bg-muted rounded-sm relative overflow-hidden">
                         {activeGuard.editorImage && (
-                          <Image
+                          <SanityImage
                             quality={100}
                             src={urlFor(activeGuard.editorImage)
                               .width(600)
