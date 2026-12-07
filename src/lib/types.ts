@@ -1,4 +1,11 @@
 import { PortableTextBlock } from "next-sanity";
+import type {
+  MultimediaType,
+  OpinionType,
+  Section,
+} from "../../sanity/schemas/taxonomy";
+
+export type { MultimediaType, OpinionType, Section };
 
 export type AuthorType = {
   _id: string;
@@ -6,53 +13,85 @@ export type AuthorType = {
   slug: string;
   image?: any;
   bio?: PortableTextBlock[];
+  role?: string;
 };
+
+export type ImageCredit = {
+  name: string;
+  slug?: string;
+};
+
+/** A Sanity image with its caption and credit resolved. */
+export type CreditedImage = {
+  asset?: { _ref: string };
+  alt?: string;
+  caption?: string;
+  credit?: ImageCredit | null;
+  creditName?: string;
+  wide?: boolean;
+  [key: string]: unknown;
+};
+
+export type PostAuthor = {
+  _id?: string;
+  name: string;
+  slug?: string;
+  image?: any;
+  role?: string;
+};
+
+export type PhotoEssayBlock =
+  | { _type: "photoBlock"; _key: string; layout: string; image: CreditedImage }
+  | {
+      _type: "photoPair";
+      _key: string;
+      alignment: string;
+      first: CreditedImage;
+      second: CreditedImage;
+    }
+  | PortableTextBlock;
 
 export type PostType = {
   _id: string;
   title: string;
   slug: string;
-  mainImage: any;
+  mainImage?: CreditedImage;
   description: string;
   date: string;
   isPublished: boolean;
   featured: boolean;
-  articleType: "Post" | "Opinion" | "Impact Story";
+  section: Section;
+  opinionType?: OpinionType;
+  multimediaType?: MultimediaType;
+  headerStyle?: "standard" | "overlay";
+  videoUrl?: string;
+  sponsor?: string;
+  sponsorUrl?: string;
   communitySlug?: string;
   communityName?: string;
-  authors: {
-    name: string;
-    slug?: string;
-    image?: any;
-  }[];
-  categories: {
+  isSimulation?: boolean;
+  authors: PostAuthor[];
+  roleOverrides?: { authorId: string; role: string }[] | null;
+  categories?: {
     title: string;
     slug?: string;
-  }[];
-  body: PortableTextBlock[];
+  }[] | null;
+  body?: PortableTextBlock[];
+  photoEssay?: PhotoEssayBlock[];
   readCount?: number;
-  upvotes?: number;
-  downvotes?: number;
-  agreePct?: number;
-  disagreePct?: number;
-  controversialScore?: number;
 };
 
 export type PostProps = {
   post: PostType;
 };
 
-export type ColorScheme = {
-  backgroundColor: string;
-  textColor: string;
-};
-
 export type SharePostProps = {
   title: string;
-  slug: string;
-  description: string;
-  date: string;
+  url: string;
+  description?: string;
   isSimulation?: boolean;
+  /** Prefix for shared text, e.g. "From Our Advertiser:" on sponsored posts. */
+  prefix?: string;
 };
 
 export type ComingSoonProps = {
@@ -213,75 +252,4 @@ export type MastheadMember = {
   quote?: string;
   xUrl?: string;
   linkedinUrl?: string;
-};
-
-// Reaction types
-export type ReactionType = "upvote" | "downvote";
-
-export type ReactionsData = {
-  reactions: { upvote: number; downvote: number };
-  total: number;
-  userReaction: ReactionType | null;
-};
-
-// Admin stats types
-export type ArticleStats = {
-  totalReads: number;
-  uniqueReads: number;
-  readsLast24h: number;
-  readsLast7d: number;
-  readsLast30d: number;
-};
-
-// Impact Story types
-export type ImpactStoryType = {
-  _id: string;
-  title: string;
-  slug: string;
-  description?: string;
-  communitySlug?: string;
-  communityName?: string;
-  date: string;
-  mainImage?: any;
-  authors: {
-    name: string;
-    slug?: string;
-    image?: any;
-  }[];
-  body?: PortableTextBlock[];
-  isPublished: boolean;
-  featured: boolean;
-  articleType: "Post" | "Opinion" | "Impact Story";
-};
-
-// Gallery types
-export type GalleryAlbum = {
-  _id: string;
-  title: string;
-  description?: string;
-  category: string;
-  date: string;
-  photoCount?: number;
-  coverImage?: any;
-  externalUrl: string;
-};
-
-// Comment types
-export type CommentData = {
-  id: string;
-  articleId: string;
-  parentId?: string | null;
-  body: string;
-  isApproved: boolean;
-  createdAt: string;
-  article?: {
-    title: string;
-    slug: string;
-  };
-  parent?: {
-    body: string;
-  } | null;
-  replies?: CommentData[];
-  replyCount?: number;
-  hasMoreReplies?: boolean; // Used purely on frontend state to know if more exist
 };
