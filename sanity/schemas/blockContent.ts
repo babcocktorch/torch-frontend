@@ -1,4 +1,5 @@
 import { defineType, defineArrayMember } from "sanity";
+import { imageCreditFields } from "./objects";
 
 /**
  * This is the schema definition for the rich text fields used for
@@ -70,17 +71,13 @@ export default defineType({
         metadata: ["lqip", "blurhash", "palette"],
       },
       fields: [
+        ...imageCreditFields,
         {
-          name: "caption",
-          title: "Image caption",
-          type: "string",
-          description: "Text displayed below the image.",
-        },
-        {
-          name: "alt",
-          title: "Alt text",
-          type: "string",
-          description: "Important for SEO and accessiblity.",
+          name: "wide",
+          title: "Wide breakout",
+          type: "boolean",
+          description:
+            "Let this frame run wider than the text column. Use at most once per piece, for a frame that earns it.",
         },
       ],
     }),
