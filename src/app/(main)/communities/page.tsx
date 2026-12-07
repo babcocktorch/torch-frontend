@@ -1,7 +1,6 @@
 import CommunitiesHome from "@/components/communities/home";
-// import ComingSoon from "@/components/general/coming-soon";
 import { BASE_URL, IMAGES, PAGES } from "@/lib/constants";
-import { getCommunities, getImpactStories } from "@/lib/requests";
+import { getCommunities, getCommunityPosts } from "@/lib/requests";
 import { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -33,15 +32,15 @@ export const metadata: Metadata = {
 };
 
 const CommunitiesPage = async () => {
-  const [{ data: communities }, impactStories] = await Promise.all([
+  const [{ data: communities }, stories] = await Promise.all([
     getCommunities(),
-    getImpactStories(),
+    getCommunityPosts(),
   ]);
 
   return (
     <CommunitiesHome
       communities={communities || []}
-      impactStories={impactStories}
+      stories={stories}
     />
   );
 };
