@@ -63,12 +63,6 @@ export default function AdminArticlesPage() {
   const [filter, setFilter] = useState<FilterType>("all");
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (token) {
-      fetchArticles();
-    }
-  }, [token]);
-
   const fetchArticles = async () => {
     if (!token) return;
     setIsLoading(true);
@@ -234,6 +228,11 @@ export default function AdminArticlesPage() {
     });
   };
 
+  useEffect(() => {
+    if (token) {
+      fetchArticles();
+    }
+  }, [token]);
   return (
     <div className="space-y-6">
       {/* Header */}
