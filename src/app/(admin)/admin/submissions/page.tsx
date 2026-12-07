@@ -102,19 +102,6 @@ export default function AdminSubmissionsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
-  useEffect(() => {
-    if (token) {
-      fetchCommunities();
-      fetchSubmissions();
-    }
-  }, [token]);
-
-  useEffect(() => {
-    if (token) {
-      fetchSubmissions();
-    }
-  }, [filterCommunity, filterStatus, filterType, token]);
-
   const fetchCommunities = async () => {
     if (!token) return;
     const result = await getAdminCommunities(token);
@@ -293,6 +280,19 @@ export default function AdminSubmissionsPage() {
       return false;
     }
   };
+
+  useEffect(() => {
+    if (token) {
+      fetchCommunities();
+      fetchSubmissions();
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (token) {
+      fetchSubmissions();
+    }
+  }, [filterCommunity, filterStatus, filterType, token]);
 
   return (
     <div className="space-y-6">
