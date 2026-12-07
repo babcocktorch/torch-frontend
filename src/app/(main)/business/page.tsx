@@ -29,8 +29,9 @@ const PRODUCTS = [
 ];
 
 /**
- * The commercial site, served on business.babcocktorch.com. Links back to
- * the newsroom are absolute so they leave the subdomain.
+ * The advertising page, linked from Advertise in the menu and footer.
+ * proxy.ts also serves it at the root of business.babcocktorch.com if that
+ * domain is ever pointed here, so links back to the newsroom are absolute.
  */
 const BusinessPage = async () => {
   const portfolio = (await getSectionPosts("sponsored")).slice(0, 9);
