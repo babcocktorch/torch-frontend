@@ -2,7 +2,9 @@ import {defineField, defineType} from 'sanity'
 
 export default defineType({
   name: 'Category',
-  title: 'Categories',
+  title: 'Tags',
+  description:
+    'Tags group coverage and get a /tags page. They do not decide where a post appears; the section field does.',
   type: 'document',
   fields: [
     defineField({
