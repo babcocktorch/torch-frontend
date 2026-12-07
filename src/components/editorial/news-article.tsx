@@ -1,5 +1,5 @@
 import { toPlainText } from "@portabletext/react";
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import { HiCalendar } from "react-icons/hi";
 import { BiSolidTime } from "react-icons/bi";
 import ReadTracker from "@/components/general/read-tracker";
@@ -67,7 +67,7 @@ const NewsArticle = ({
 
           {post.mainImage?.asset && (
             <figure className="mb-6">
-              <Image
+              <SanityImage
                 src={urlFor(post.mainImage).width(1200).quality(90).fit("max").auto("format").url()}
                 width={1200}
                 height={750}
