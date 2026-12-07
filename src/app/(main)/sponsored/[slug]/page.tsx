@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import ArticleBody from "@/components/editorial/article-body";
 import ImageCredit from "@/components/editorial/image-credit";
 import { ShareButtons } from "@/components/general/share-post";
@@ -58,7 +58,7 @@ const SponsoredPostPage = async ({ params }: Params) => {
         {post.mainImage?.asset && (
           <figure className="mt-8">
             <div className="relative w-full aspect-[16/10] overflow-hidden bg-muted">
-              <Image
+              <SanityImage
                 src={urlFor(post.mainImage).width(1600).quality(90).fit("max").auto("format").url()}
                 alt={post.mainImage.alt || post.title}
                 fill
