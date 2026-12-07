@@ -4,14 +4,26 @@ import post from "./post";
 import author from "./author";
 import masthead from "./masthead";
 import mastheadGuard from "./mastheadGuard";
-import galleryAlbum from "./galleryAlbum";
+import editorsChoice from "./editorsChoice";
+import policyPage from "./policyPage";
+import { photoBlock, photoEssayBody, photoPair } from "./objects";
 
 export const schemaTypes = [
   post,
   author,
   category,
   blockContent,
+  photoBlock,
+  photoPair,
+  photoEssayBody,
   masthead,
   mastheadGuard,
-  galleryAlbum,
+  editorsChoice,
+  policyPage,
+];
+
+/** Document types edited as a single fixed document. */
+export const SINGLETONS = [
+  { type: "editorsChoice", title: "Editors' Choice" },
+  { type: "policyPage", title: "Policy page" },
 ];
