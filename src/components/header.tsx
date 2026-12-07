@@ -1,8 +1,9 @@
 "use client";
 
 import { app_theme } from "@/lib/atoms";
-import { IMAGES, PAGES, MAJOR_CATEGORIES } from "@/lib/constants";
+import { IMAGES, PAGES, NAV_BAR } from "@/lib/constants";
 import { useAtomValue } from "jotai";
+import { immersive_header } from "@/lib/atoms";
 import Image from "next/image";
 import ThemeToggle from "./general/theme-toggle";
 import Sidebar from "./general/sidebar";
@@ -18,19 +19,17 @@ import { getWeather } from "@/lib/requests";
 
 const Header = () => {
   const theme = useAtomValue(app_theme);
+  const immersive = useAtomValue(immersive_header);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
 
   const pathname = usePathname();
+  const isActive = (href: string) =>
+    href === PAGES.home ? pathname === href : pathname.startsWith(href);
 
-  const shouldShowLogo = true;
   const [weather, setWeather] = useState({ temp: 0, condition: "" });
   const [isLargeHeaderVisible, setIsLargeHeaderVisible] = useState(true);
   const [isLargeScreen, setIsLargeScreen] = useState(true);
   const largeHeaderRef = useRef<HTMLDivElement | null>(null);
-
-  // const logo =
-  //   theme === "dark"
-  //     ? IMAGES.logos.qt_fraktur_white
-  //     : IMAGES.logos.big_moore_gold;
 
   const logo =
     theme === "dark" ? IMAGES.logos.osgard_white : IMAGES.logos.osgard_gold;
@@ -86,12 +85,20 @@ const Header = () => {
     };
   }, []);
 
-  // Show small header when large header is off screen OR on small screens
-  const showSmallHeader = !isLargeHeaderVisible || !isLargeScreen;
+  // Overlay photo essays keep the nav away until the reader starts scrolling.
+  useEffect(() => {
+    if (!immersive) return;
 
-  const activeCategories = MAJOR_CATEGORIES.filter(
-    (c) => !c.expiresAt || c.expiresAt > new Date(),
-  );
+    const onScroll = () => setScrolledPastHero(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [immersive]);
+
+  // Show small header when large header is off screen OR on small screens
+  const showSmallHeader = immersive
+    ? scrolledPastHero
+    : !isLargeHeaderVisible || !isLargeScreen;
 
   return (
     <>
@@ -102,41 +109,18 @@ const Header = () => {
           showSmallHeader ? "translate-y-0" : "-translate-y-full",
         )}
       >
-        {/* <div className="p-4 w-full flex items-center justify-between max-w-7xl mx-auto">
-          <div className="flex flex-col gap-1.5 left-0">
-            <p className="whitespace-nowrap text-xs font-medium">{date}</p>
-
-            {weather.temp !== 0 && (
-              <p className="whitespace-nowrap text-xs font-medium">
-                {Math.floor(weather.temp)} °C |{" "}
-                {weather.condition.split(" ").slice(0, 2).join(" ")}
-              </p>
-            )}
-          </div>
-
-          <IdeaSubmission />
-        </div> */}
-
         {/* Top row: Sidebar, Logo, Theme Toggle */}
         <div className="flex items-center justify-between p-4 gap-4 max-w-7xl mx-auto w-full border-t">
           <Sidebar />
 
-          <div
-            className={cn(
-              "flex items-center justify-center flex-col gap-1 transition-all",
-              shouldShowLogo ? "" : "lg:opacity-0",
-            )}
-          >
+          <div className="flex items-center justify-center flex-col gap-1 transition-all">
             <Link href={PAGES.home}>
               <Image
                 src={logo.src}
                 alt="The Babcock Torch"
                 width={logo.width}
                 height={logo.height}
-                className={cn(
-                  "w-40 sm:w-48 h-auto",
-                  // theme === "dark" ? "mb-0" : "lg:mb-2",
-                )}
+                className="w-40 sm:w-48 h-auto"
               />
             </Link>
 
@@ -158,16 +142,14 @@ const Header = () => {
         {/* Navigation Menu */}
         <nav className="w-full border-t overflow-x-auto scrollbar-hide flex whitespace-nowrap">
           <div className="flex items-center justify-start md:justify-center px-2 py-0.5 flex-1 min-w-max">
-            {activeCategories.map((category, i) => (
+            {NAV_BAR.map((category, i) => (
               <Link href={category.href} key={i}>
                 <div
                   className={cn(
                     "px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent hover:border-primary transition-colors cursor-pointer",
-                    pathname === category.href
+                    isActive(category.href)
                       ? "border-primary font-semibold"
                       : "text-muted-foreground hover:text-foreground",
-                    category.name === "BIMUN26 IPC" &&
-                      "text-[#3157CC] dark:text-[#5c82fb] font-semibold",
                   )}
                 >
                   {category.name}
@@ -181,7 +163,10 @@ const Header = () => {
       {/* Large Header - main header section */}
       <div
         ref={largeHeaderRef}
-        className="w-full dark:bg-black bg-white border-b hidden lg:block"
+        className={cn(
+          "w-full dark:bg-black bg-white border-b hidden",
+          !immersive && "lg:block",
+        )}
       >
         {/* Top section with date, logo, and buttons */}
         <div className="w-full max-w-7xl mx-auto px-6 pt-6 pb-4">
@@ -207,10 +192,7 @@ const Header = () => {
                   alt="The Babcock Torch"
                   width={logo.width}
                   height={logo.height}
-                  className={cn(
-                    "w-96 h-auto",
-                    // theme === "dark" ? "mb-0" : "mb-3",
-                  )}
+                  className="w-96 h-auto"
                 />
               </Link>
               <p className={cn("text-sm", miller.className)}>
@@ -229,16 +211,14 @@ const Header = () => {
         {/* Navigation Menu */}
         <nav className="w-full">
           <div className="w-full border-b max-w-7xl mx-auto px-6 flex items-center justify-center">
-            {activeCategories.map((category, i) => (
+            {NAV_BAR.map((category, i) => (
               <Link href={category.href} key={i}>
                 <div
                   className={cn(
                     "px-4 py-2 text-sm font-medium border-b-2 border-transparent hover:border-primary transition-colors cursor-pointer",
-                    pathname === category.href
+                    isActive(category.href)
                       ? "border-primary font-semibold"
                       : "",
-                    category.name === "BIMUN26 IPC" &&
-                      "text-[#3157CC] dark:text-[#5c82fb] font-semibold",
                   )}
                 >
                   {category.name}
@@ -327,7 +307,7 @@ const Header = () => {
       </div>
 
       {/* Spacer to push content down below the fixed small header on mobile/tablet */}
-      <div className="h-22.5 sm:h-30 lg:hidden" />
+      {!immersive && <div className="h-22.5 sm:h-30 lg:hidden" />}
     </>
   );
 };
