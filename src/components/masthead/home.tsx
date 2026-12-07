@@ -182,9 +182,10 @@ const BoardSection = ({ title, members, isAdvisory }: BoardSectionProps) => {
 type MastheadHomeProps = {
   guards: MastheadGuard[];
   members: MastheadMember[];
+  policy: string;
 };
 
-const MastheadHome = ({ guards, members }: MastheadHomeProps) => {
+const MastheadHome = ({ guards, members, policy }: MastheadHomeProps) => {
   const [activeTab, setActiveTab] = useState("guards");
   const [activeGuardSlug, setActiveGuardSlug] = useState(guards[0]?.slug ?? "");
   const [activeCategory, setActiveCategory] = useState("all");
@@ -455,7 +456,7 @@ const MastheadHome = ({ guards, members }: MastheadHomeProps) => {
       )}
 
       {activeTab === "about" && <AboutTheTorch />}
-      {activeTab === "policy" && <Policy />}
+      {activeTab === "policy" && <Policy markdown={policy} />}
     </main>
   );
 };
