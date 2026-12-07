@@ -3,9 +3,9 @@
 import { cn } from "@/lib/utils";
 import { IoArrowForward } from "react-icons/io5";
 import IdeaSubmission from "./idea-submission";
+import OpinionSubmission from "./opinion-submission";
 
 interface ContributorCTAProps {
-  variant?: "default" | "compact";
   className?: string;
 
   lineOne: string;
@@ -14,10 +14,11 @@ interface ContributorCTAProps {
   buttonText: string;
   bgImage: string;
   href?: string;
+  /** Open the opinion submission form instead of the story pitch form. */
+  opinion?: boolean;
 }
 
 const ContributorCTA = ({
-  variant = "default",
   className,
   lineOne,
   lineTwo,
@@ -25,31 +26,14 @@ const ContributorCTA = ({
   buttonText,
   bgImage,
   href,
+  opinion,
 }: ContributorCTAProps) => {
-  if (variant === "compact") {
-    return (
-      <div
-        className={cn(
-          "w-full bg-linear-to-r from-foreground to-foreground/80 text-background rounded-2xl p-6",
-          className
-        )}
-      >
-        <h3 className="font-miller text-xl lg:text-2xl font-semibold italic mb-2">
-          Got a story to tell?
-        </h3>
-        <p className="text-background/80 text-sm mb-4">
-          The Torch is built for student contributors.
-        </p>
-        <IdeaSubmission
-          trigger={
-            <button className="inline-flex items-center gap-2 bg-gold text-white px-5 py-2.5 rounded-full font-medium hover:bg-gold/90 transition-colors text-sm">
-              Share Your Story
-            </button>
-          }
-        />
-      </div>
-    );
-  }
+  const button = (
+    <button className="inline-flex items-center gap-2 bg-gold text-white px-6 py-3 rounded-full font-medium hover:bg-gold/90 transition-colors group">
+      {buttonText}
+      <IoArrowForward className="group-hover:translate-x-1 transition-transform" />
+    </button>
+  );
 
   return (
     <div
@@ -86,15 +70,10 @@ const ContributorCTA = ({
             {buttonText}
             <IoArrowForward className="group-hover:translate-x-1 transition-transform" />
           </a>
+        ) : opinion ? (
+          <OpinionSubmission trigger={button} />
         ) : (
-          <IdeaSubmission
-            trigger={
-              <button className="inline-flex items-center gap-2 bg-gold text-white px-6 py-3 rounded-full font-medium hover:bg-gold/90 transition-colors group">
-                {buttonText}
-                <IoArrowForward className="group-hover:translate-x-1 transition-transform" />
-              </button>
-            }
-          />
+          <IdeaSubmission trigger={button} />
         )}
       </div>
     </div>
