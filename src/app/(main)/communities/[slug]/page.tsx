@@ -1,7 +1,7 @@
 import { BASE_URL, IMAGES, PAGES } from "@/lib/constants";
 import {
   getCommunityBySlug,
-  getImpactStoriesByCommunity,
+  getCommunityPosts,
 } from "@/lib/requests";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -12,7 +12,7 @@ import { miller } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import SubmissionForm from "@/components/communities/submission-form";
 import { Button } from "@/components/ui/button";
-import ImpactStoryCard from "@/components/communities/impact-story-card";
+import { FeedItem } from "@/components/editorial/section-page";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +71,7 @@ const CommunityPage = async ({
 
   const [{ data: community, error }, stories] = await Promise.all([
     getCommunityBySlug(slug),
-    getImpactStoriesByCommunity(slug),
+    getCommunityPosts(slug),
   ]);
 
   if (!community || error) {
@@ -174,7 +174,7 @@ const CommunityPage = async ({
         />
       </div>
 
-      {/* Impact Stories Section */}
+      {/* Stories about this community */}
       <div className="py-12">
         <h2
           className={cn(
@@ -182,13 +182,13 @@ const CommunityPage = async ({
             "text-xl sm:text-2xl font-semibold mb-6",
           )}
         >
-          Impact Stories
+          Stories
         </h2>
 
         {stories.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div>
             {stories.map((story) => (
-              <ImpactStoryCard key={story._id} story={story} />
+              <FeedItem key={story._id} post={story} />
             ))}
           </div>
         ) : (
