@@ -1,6 +1,7 @@
 import Policy from "@/components/masthead/policy";
 import { BASE_URL, IMAGES, PAGES } from "@/lib/constants";
 import { Metadata } from "next";
+import { getPolicyMarkdown } from "@/lib/requests";
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +28,9 @@ export const metadata: Metadata = {
   },
 };
 
-const PolicyPage = () => {
-  return <Policy />;
+const PolicyPage = async () => {
+  const markdown = await getPolicyMarkdown();
+  return <Policy markdown={markdown} />;
 };
 
 export default PolicyPage;
