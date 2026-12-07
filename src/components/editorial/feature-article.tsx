@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import ReadTracker from "@/components/general/read-tracker";
 import { ShareButtons } from "@/components/general/share-post";
 import { urlFor } from "@/lib/sanity.client";
@@ -22,7 +22,7 @@ const OverlayHeader = ({ post }: { post: PostType }) => (
     <Immersive />
     <div className="relative w-full h-svh min-h-[28rem] bg-black">
       {post.mainImage?.asset && (
-        <Image
+        <SanityImage
           src={urlFor(post.mainImage).width(2400).quality(90).fit("max").auto("format").url()}
           alt={post.mainImage.alt || post.mainImage.caption || post.title}
           fill
@@ -61,7 +61,7 @@ const StandardHeader = ({
     {post.mainImage?.asset && (
       <figure>
         <div className="relative w-full aspect-[16/9] md:aspect-[21/9] max-h-[75vh] overflow-hidden bg-muted">
-          <Image
+          <SanityImage
             src={urlFor(post.mainImage).width(2400).quality(90).fit("max").auto("format").url()}
             alt={post.mainImage.alt || post.mainImage.caption || post.title}
             fill
