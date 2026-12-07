@@ -3,7 +3,7 @@ import { BASE_URL, PAGES } from "@/lib/constants";
 import { getAuthor, getAuthorPosts } from "@/lib/requests";
 import { urlFor } from "@/lib/sanity.client";
 import { Metadata } from "next";
-import Image from "next/image";
+import SanityImage from "@/components/general/sanity-image";
 import { notFound } from "next/navigation";
 import { PortableText } from "@portabletext/react";
 
@@ -82,7 +82,7 @@ const AuthorPage = async ({
         {/* Author Header */}
         <div className="flex flex-col items-center text-center gap-6 pb-8 border-b">
           <div className="relative w-32 h-32">
-            <Image
+            <SanityImage
               src={authorImageUrl}
               alt={author.name}
               width={128}
