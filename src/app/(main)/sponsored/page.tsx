@@ -1,5 +1,5 @@
 import SectionPage, { FeedItem } from "@/components/editorial/section-page";
-import { BUSINESS_URL, PAGES } from "@/lib/constants";
+import { PAGES } from "@/lib/constants";
 import { pageMetadata } from "@/lib/metadata";
 import { getSectionPosts } from "@/lib/requests";
 
@@ -24,7 +24,7 @@ const SponsoredPage = async () => {
         <p>
           Paid posts, produced for advertisers. The Torch&apos;s news and
           opinion teams are not involved in them.{" "}
-          <a href={BUSINESS_URL} className="text-gold underline underline-offset-2">
+          <a href={PAGES.business} className="text-gold underline underline-offset-2">
             Advertise with The Torch
           </a>
           .
