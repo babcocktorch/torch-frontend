@@ -1,5 +1,5 @@
 import { BASE_URL, IMAGES } from "@/lib/constants";
-import { getPosts } from "@/lib/requests";
+import { getAllPublicPosts } from "@/lib/requests";
 import { Metadata } from "next";
 import TopStoriesContent from "@/components/top-stories/home";
 
@@ -19,10 +19,11 @@ export const metadata: Metadata = {
 };
 
 const TopStoriesPage = async () => {
-  const { posts } = await getPosts();
-  const newsPosts = posts.filter((p) => p.articleType !== "Opinion");
+  const posts = (await getAllPublicPosts()).filter(
+    (post) => post.section !== "sponsored",
+  );
 
-  return <TopStoriesContent posts={newsPosts} />;
+  return <TopStoriesContent posts={posts} />;
 };
 
 export default TopStoriesPage;
