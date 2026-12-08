@@ -1,72 +1,75 @@
 import ContributorCTA from "@/components/general/contributor-cta";
+import OpinionBox from "@/components/editorial/opinion-box";
 import TipCard from "@/components/editorial/tip-card";
-import { NewsGroup, StoryBlock } from "@/components/home/news-blocks";
+import { NEWS_GROUP_SIZE, NewsGroup, StoryBlock } from "@/components/home/news-blocks";
 import { MostRead, RailModule } from "@/components/home/rail";
+import SponsoredBlock from "@/components/home/sponsored-block";
 import { IMAGES, PAGES } from "@/lib/constants";
 import type { PostType } from "@/lib/types";
+import type { RailModuleId } from "../../sanity/schemas/taxonomy";
 
 type HomeProps = {
   news: PostType[];
   opinions: PostType[];
   arts: PostType[];
   blogs: PostType[];
-  editorsPickSlugs: string[];
+  sponsored: PostType[];
+  rail: RailModuleId[];
   mostRead: PostType[];
 };
 
-const NEWS_GROUP_SIZE = 7;
 const MORE_NEWS_SIZE = 7;
+const MAIN_AND_RAIL = "w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-x-10";
 
 /**
- * The homepage carries News only. An editors' pick leads when one is set,
- * otherwise the newest story. On mobile the rail folds into the column in
- * the order the brief sets out, so its modules render in two places and
- * show at one breakpoint each.
+ * The front page: News leads, with the rail beside it in the order set in
+ * the studio. On phones the rail folds into the column: its first module
+ * under the top news, the rest after Arts.
  */
-const Home = ({
-  news,
-  opinions,
-  arts,
-  blogs,
-  editorsPickSlugs,
-  mostRead,
-}: HomeProps) => {
-  const lead =
-    editorsPickSlugs
-      .map((slug) => news.find((post) => post.slug === slug))
-      .find(Boolean) ?? news[0];
-  const rest = news.filter((post) => post !== lead);
-  const group = lead ? [lead, ...rest.slice(0, NEWS_GROUP_SIZE - 1)] : [];
-  const more = rest.slice(NEWS_GROUP_SIZE - 1, NEWS_GROUP_SIZE - 1 + MORE_NEWS_SIZE);
+const Home = ({ news, opinions, arts, blogs, sponsored, rail, mostRead }: HomeProps) => {
+  const group = news.slice(0, NEWS_GROUP_SIZE);
+  const more = news.slice(NEWS_GROUP_SIZE, NEWS_GROUP_SIZE + MORE_NEWS_SIZE);
 
-  const opinionsModule = (
-    <RailModule title="Opinions" href={PAGES.opinions} posts={opinions} />
-  );
-  const blogModule = <RailModule title="Blog" href={PAGES.blogs} posts={blogs} limit={4} />;
+  const modules: Record<RailModuleId, React.ReactNode> = {
+    opinions: <RailModule title="Opinions" href={PAGES.opinions} posts={opinions} />,
+    mostRead: <MostRead posts={mostRead} />,
+    blog: <RailModule title="Blog" href={PAGES.blogs} posts={blogs} limit={4} />,
+    haveAnOpinion: <OpinionBox />,
+  };
+  const [firstModule, ...laterModules] = rail;
 
   return (
     <main className="w-full max-w-7xl flex flex-col py-8 gap-10 px-6">
-      <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-10">
-        <div className="flex flex-col gap-10 min-w-0">
+      <div className={MAIN_AND_RAIL}>
+        <div className="flex flex-col gap-6 lg:gap-10 min-w-0">
           <NewsGroup posts={group} />
-          <div className="lg:hidden">{opinionsModule}</div>
+          {firstModule && <div className="lg:hidden">{modules[firstModule]}</div>}
           <TipCard />
           <StoryBlock title="More News" href={PAGES.news} posts={more} />
         </div>
 
-        <aside className="hidden lg:flex flex-col gap-10 lg:border-l lg:pl-6">
-          {opinionsModule}
-          <MostRead posts={mostRead} />
-          {blogModule}
+        <aside className="hidden lg:flex flex-col gap-10 border-l pl-6">
+          {rail.map((id) => (
+            <div key={id}>{modules[id]}</div>
+          ))}
         </aside>
       </div>
 
-      <StoryBlock title="Arts" href={PAGES.arts} posts={arts} wide />
+      <StoryBlock title="Arts" href={PAGES.arts} posts={arts} />
 
-      <div className="lg:hidden flex flex-col gap-10">
-        <MostRead posts={mostRead} />
-        {blogModule}
-      </div>
+      {laterModules.length > 0 && (
+        <div className="lg:hidden flex flex-col gap-10">
+          {laterModules.map((id) => (
+            <div key={id}>{modules[id]}</div>
+          ))}
+        </div>
+      )}
+
+      {sponsored.length > 0 && (
+        <div className={MAIN_AND_RAIL}>
+          <SponsoredBlock posts={sponsored} />
+        </div>
+      )}
 
       <ContributorCTA
         className="my-4"
