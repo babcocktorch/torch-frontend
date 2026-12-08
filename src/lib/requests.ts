@@ -62,6 +62,7 @@ const POST_FIELDS = `
   "slug": slug.current,
   description,
   date,
+  "updatedAt": _updatedAt,
   isPublished,
   featured,
   "section": ${SECTION_EXPR},
@@ -373,18 +374,6 @@ export const getAuthor = async (slug: string) => {
   } catch (error) {
     console.error("Failed to fetch author:", error);
     return null;
-  }
-};
-
-/** Authors with slugs, for the sitemap. */
-export const getAllAuthors = async (): Promise<AuthorType[]> => {
-  try {
-    return await sanityClient.fetch<AuthorType[]>(
-      groq`*[_type == "Author" && defined(slug.current)] { _id, name, "slug": slug.current }`,
-    );
-  } catch (error) {
-    console.error("Failed to fetch all authors:", error);
-    return [];
   }
 };
 
