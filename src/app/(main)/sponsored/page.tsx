@@ -1,4 +1,7 @@
-import SectionPage, { FeedItem } from "@/components/editorial/section-page";
+import SectionPage, { Empty } from "@/components/editorial/section-page";
+import { CardRows } from "@/components/editorial/cards";
+import { LeadStory } from "@/components/home/stories";
+import { SponsoredCard } from "@/components/home/sponsored-block";
 import { PAGES } from "@/lib/constants";
 import { pageMetadata } from "@/lib/metadata";
 import { getSectionPosts } from "@/lib/requests";
@@ -14,8 +17,10 @@ export const metadata = {
   robots: { index: false },
 };
 
+/** The reader-facing index of sponsored posts: a lead, then cards. */
 const SponsoredPage = async () => {
   const posts = await getSectionPosts("sponsored");
+  const [lead, ...rest] = posts;
 
   return (
     <SectionPage
@@ -31,18 +36,24 @@ const SponsoredPage = async () => {
         </p>
       }
     >
-      {posts.length === 0 ? (
-        <p className="text-muted-foreground py-8">No sponsored posts yet.</p>
+      {!lead ? (
+        <Empty>No sponsored posts yet.</Empty>
       ) : (
-        <div>
-          {posts.map((post) => (
-            <div key={post._id}>
-              <p className="pt-6 -mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-red-600">
-                Paid Post by {post.sponsor}
+        <div className="flex flex-col gap-10">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em]">Sponsored</p>
+            {lead.sponsor && (
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-gold">
+                {lead.sponsor}
               </p>
-              <FeedItem post={post} />
+            )}
+            <LeadStory post={lead} priority />
+          </div>
+          {rest.length > 0 && (
+            <div className="border-t border-border pt-8">
+              <CardRows posts={rest} render={(post) => <SponsoredCard post={post} />} />
             </div>
-          ))}
+          )}
         </div>
       )}
     </SectionPage>
