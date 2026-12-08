@@ -4,11 +4,12 @@ import ArticleBody from "@/components/editorial/article-body";
 import ImageCredit from "@/components/editorial/image-credit";
 import { ShareButtons } from "@/components/general/share-post";
 import { PAGES } from "@/lib/constants";
-import { postMetadata } from "@/lib/metadata";
+import { postMetadata, articleJsonLd } from "@/lib/metadata";
 import { loadPostFor, shareFor } from "@/lib/post-page";
 import { formatLongDate } from "@/lib/posts";
 import { urlFor } from "@/lib/sanity.client";
 import { getPost } from "@/lib/requests";
+import JsonLd from "@/components/general/json-ld";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -33,6 +34,7 @@ const SponsoredPostPage = async ({ params }: Params) => {
 
   return (
     <main className="w-full bg-stone-100 dark:bg-stone-900 border-y-4 border-red-600">
+      <JsonLd data={articleJsonLd(post)} />
       <article className="max-w-3xl mx-auto px-6 py-10 lg:py-14">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-600">
           Paid Post by{" "}
