@@ -3,10 +3,11 @@ import ArticleFooter from "@/components/editorial/article-footer";
 import { ArticleByline, LongDate } from "@/components/editorial/byline";
 import ReadTracker from "@/components/general/read-tracker";
 import { PAGES } from "@/lib/constants";
-import { postMetadata } from "@/lib/metadata";
+import { postMetadata, articleJsonLd } from "@/lib/metadata";
 import { loadPostFor, shareFor } from "@/lib/post-page";
 import { youtubeId } from "@/lib/posts";
 import { getPost } from "@/lib/requests";
+import JsonLd from "@/components/general/json-ld";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -22,6 +23,7 @@ const VideoPage = async ({ params }: Params) => {
 
   return (
     <main className="w-full max-w-5xl mx-auto px-6 my-8 lg:my-12">
+      <JsonLd data={articleJsonLd(post)} />
       <article>
         <h1 className="font-miller font-semibold text-3xl sm:text-4xl lg:text-5xl leading-tight">
           {post.title}
