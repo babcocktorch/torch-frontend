@@ -1,19 +1,12 @@
-import { BASE_URL, IMAGES } from "@/lib/constants";
-import { Metadata } from "next";
+import { PAGES } from "@/lib/constants";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: "Streaming | The Babcock Torch",
-  metadataBase: new URL(BASE_URL),
+export const metadata = pageMetadata({
+  title: "Streaming",
   description:
-    "Watch live streams, broadcasts, and special events from The Babcock Torch.",
-  openGraph: {
-    images: BASE_URL + IMAGES.logos.logo.src,
-    title: "Streaming | The Babcock Torch",
-    description:
-      "Watch live streams, broadcasts, and special events from The Babcock Torch.",
-    type: "website",
-  },
-};
+    "Live streams, broadcasts and special events from The Babcock Torch.",
+  path: PAGES.streaming,
+});
 
 export default function StreamingLayout({
   children,
