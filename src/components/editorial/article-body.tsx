@@ -1,6 +1,8 @@
 import { PortableText } from "@portabletext/react";
 import type { PortableTextBlock } from "next-sanity";
 import { ptComponents } from "@/components/general/portable-text-components";
+import { getPromo } from "@/lib/requests";
+import AdSlot from "./ad-slot";
 import SubscribeBox from "./subscribe-box";
 import { cn } from "@/lib/utils";
 
@@ -29,11 +31,12 @@ const inlineBreakIndex = (body: PortableTextBlock[]) => {
 };
 
 /**
- * Article body with an inline subscribe box several screens in, where a
- * committed reader is most likely to sign up. Place it inside a column
- * with the article-measure class.
+ * Article body with an inline slot several screens in: the active
+ * in-article promo, or the subscribe box, where a committed reader is most
+ * likely to sign up. Place it inside a column with the article-measure
+ * class.
  */
-const ArticleBody = ({
+const ArticleBody = async ({
   body,
   dropCap,
   className,
@@ -47,6 +50,7 @@ const ArticleBody = ({
   const split = inlineBreakIndex(body);
   const before = split === -1 ? body : body.slice(0, split);
   const after = split === -1 ? [] : body.slice(split);
+  const promo = after.length > 0 ? await getPromo("in-article") : null;
 
   return (
     <div className={className}>
@@ -55,7 +59,11 @@ const ArticleBody = ({
       </div>
       {after.length > 0 && (
         <>
-          <SubscribeBox className="my-10" />
+          {promo ? (
+            <AdSlot promo={promo} className="my-10" />
+          ) : (
+            <SubscribeBox className="my-10" />
+          )}
           <PortableText value={after} components={ptComponents} />
         </>
       )}
