@@ -3,10 +3,11 @@ import { notFound, redirect } from "next/navigation";
 import FeatureArticle from "@/components/editorial/feature-article";
 import NewsArticle from "@/components/editorial/news-article";
 import { BASE_URL, PAGES } from "@/lib/constants";
-import { postMetadata } from "@/lib/metadata";
+import { postMetadata, articleJsonLd } from "@/lib/metadata";
 import { postUrl, usesFeatureHeader } from "@/lib/posts";
 import { getPost, isArticlePublic } from "@/lib/requests";
 import type { PostType } from "@/lib/types";
+import JsonLd from "@/components/general/json-ld";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -36,10 +37,15 @@ const PostPage = async ({ params }: Params) => {
     isSimulation: post.isSimulation,
   };
 
-  return usesFeatureHeader(post) ? (
-    <FeatureArticle post={post} share={share} />
-  ) : (
-    <NewsArticle post={post} share={share} />
+  return (
+    <>
+      <JsonLd data={articleJsonLd(post)} />
+      {usesFeatureHeader(post) ? (
+        <FeatureArticle post={post} share={share} />
+      ) : (
+        <NewsArticle post={post} share={share} />
+      )}
+    </>
   );
 };
 
