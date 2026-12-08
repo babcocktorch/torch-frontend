@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SectionHeading from "@/components/editorial/section-heading";
+import { SIZES } from "@/lib/image-sizes";
 import { postUrl } from "@/lib/posts";
 import type { PostType } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,7 @@ export const RailModule = ({
   return (
     <section className={cn("w-full", className)}>
       <SectionHeading title={title} href={href} />
-      <LeadStory post={lead} headlineClassName="text-xl" standfirst={false} />
+      <LeadStory post={lead} headlineClassName="text-xl" standfirst={false} sizes={SIZES.rail} />
       <div className="mt-2 border-t border-border">
         {rest.map((post) => (
           <RailItem key={post._id} post={post} />
@@ -39,8 +40,9 @@ export const RailModule = ({
 };
 
 /**
- * MOST READ ARTICLES: five numbered headlines, no photographs and no
- * VIEW ALL. Hidden when the counter is unavailable or empty.
+ * MOST READ ARTICLES: five numbered headlines, site-wide, no photographs
+ * and no VIEW ALL, under a centred heading. Hidden when the counter is
+ * unavailable or empty.
  */
 export const MostRead = ({
   title = "Most Read Articles",
