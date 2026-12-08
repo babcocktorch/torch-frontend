@@ -19,6 +19,7 @@ import {
   PostType,
   Section,
 } from "./types";
+import type { PromoPlacement, RailModuleId } from "../../sanity/schemas/taxonomy";
 
 export const submitIdea = async (details: FormData) => {
   try {
@@ -53,7 +54,7 @@ const SECTION_EXPR = `coalesce(section, select(
   "news"
 ))`;
 
-const CREDIT = `"credit": credit->{ name, "slug": slug.current }`;
+const CREDIT = `"credit": credit->{ "name": coalesce(displayName, name), "slug": slug.current }`;
 
 const POST_FIELDS = `
   _id,
@@ -67,6 +68,8 @@ const POST_FIELDS = `
   "opinionType": coalesce(opinionType, select(articleType == "Opinion" => "op-ed")),
   multimediaType,
   headerStyle,
+  featureHeader,
+  dek,
   videoUrl,
   sponsor,
   sponsorUrl,
@@ -75,7 +78,7 @@ const POST_FIELDS = `
   "isSimulation": coalesce(isSimulation, "bimun26-ipc" in categories[]->slug.current),
   mainImage{ ..., ${CREDIT} },
   "categories": categories[]->{ title, "slug": slug.current },
-  "authors": authors[]->{ _id, name, "slug": slug.current, image, role },
+  "authors": authors[]->{ _id, "name": coalesce(displayName, name), "slug": slug.current, image, role },
   "roleOverrides": authorRoles[]{ "authorId": author._ref, role }
 `;
 
@@ -97,8 +100,6 @@ type BackendInfo = {
   /** False when the backend could not be reached. */
   ok: boolean;
   publicSlugs: Set<string>;
-  editorsPickSlugs: string[];
-  featuredOpinionSlug: string | null;
   /** Reads per slug over the trailing seven days. */
   readCounts: Map<string, number>;
 };
@@ -106,13 +107,12 @@ type BackendInfo = {
 const EMPTY_BACKEND_INFO: BackendInfo = {
   ok: false,
   publicSlugs: new Set(),
-  editorsPickSlugs: [],
-  featuredOpinionSlug: null,
   readCounts: new Map(),
 };
 
 /**
- * Visibility, editor's picks and read counts from the backend. Cached for
+ * Visibility and read counts from the backend. Editorial picks live in the
+ * studio (featured, Editors' Choice), not here. Cached for
  * a couple of minutes so Most Read is not recomputed on every request.
  */
 const getBackendInfo = async (): Promise<BackendInfo> => {
@@ -130,21 +130,9 @@ const getBackendInfo = async (): Promise<BackendInfo> => {
     const data = await response.json();
     const articles = (data.data?.articles as any[]) || [];
 
-    const editorsPickSlugs = articles
-      .filter((a) => a.isEditorsPick)
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt || b.lastSyncedAt).getTime() -
-          new Date(a.createdAt || a.lastSyncedAt).getTime(),
-      )
-      .map((a) => a.slug as string);
-
     return {
       ok: true,
       publicSlugs: new Set(articles.map((a) => a.slug as string)),
-      editorsPickSlugs,
-      featuredOpinionSlug:
-        articles.find((a) => a.isFeaturedOpinion)?.slug ?? null,
       readCounts: new Map(
         articles.map((a) => [a.slug as string, (a.readCount as number) || 0]),
       ),
@@ -212,9 +200,27 @@ export const isArticlePublic = async (slug: string): Promise<boolean> => {
   }
 };
 
-/** Everything the homepage needs: sections, picks and the site-wide Most Read. */
+/** The homepage rail's modules in studio order, or the default order. */
+const DEFAULT_RAIL: RailModuleId[] = ["opinions", "mostRead", "blog", "haveAnOpinion"];
+
+const getRailOrder = async (): Promise<RailModuleId[]> => {
+  const modules = await sanityClient
+    .fetch<RailModuleId[] | null>(groq`*[_id == "railModules"][0].modules`)
+    .catch(() => null);
+  return modules?.length ? modules : DEFAULT_RAIL;
+};
+
+/** The newest sponsored posts, for the homepage block. Six at most. */
+const getLatestSponsored = async (limit = 6) =>
+  (await fetchPublicPosts(`${SECTION_EXPR} == "sponsored"`)).posts.slice(0, limit);
+
+/** Everything the homepage needs: sections, sponsored, rail and Most Read. */
 export const getHomepage = async () => {
-  const { posts, info } = await fetchPublicPosts(NOT_SPONSORED);
+  const [{ posts, info }, sponsored, rail] = await Promise.all([
+    fetchPublicPosts(NOT_SPONSORED),
+    getLatestSponsored(),
+    getRailOrder(),
+  ]);
   const inSection = (section: Section) =>
     posts.filter((post) => post.section === section);
 
@@ -223,7 +229,28 @@ export const getHomepage = async () => {
     opinions: inSection("opinions"),
     arts: inSection("arts"),
     blogs: inSection("blogs"),
-    editorsPickSlugs: info.editorsPickSlugs,
+    sponsored,
+    rail,
+    mostRead: mostRead(posts, info),
+  };
+};
+
+/** The site-wide MOST READ ARTICLES list, for section and tag pages. */
+export const getMostRead = async () => {
+  const { posts, info } = await fetchPublicPosts(NOT_SPONSORED);
+  return mostRead(posts, info);
+};
+
+/**
+ * The block after an article: more from its section (not the article
+ * itself) and the site-wide Most Read.
+ */
+export const getArticleEnd = async (post: Pick<PostType, "slug" | "section">) => {
+  const { posts, info } = await fetchPublicPosts(NOT_SPONSORED);
+  return {
+    more: posts
+      .filter((p) => p.section === post.section && p.slug !== post.slug)
+      .slice(0, 5),
     mostRead: mostRead(posts, info),
   };
 };
@@ -242,7 +269,7 @@ export const getSectionPosts = async (
 };
 
 export const getOpinionsPage = async () => {
-  const [{ posts: opinions, info }, editorsChoiceSlugs] = await Promise.all([
+  const [{ posts: opinions }, editorsChoiceSlugs] = await Promise.all([
     fetchPublicPosts(`${SECTION_EXPR} == "opinions"`),
     sanityClient
       .fetch<string[] | null>(
@@ -259,9 +286,9 @@ export const getOpinionsPage = async () => {
 
   return {
     opinions,
-    featuredOpinionSlug: info.featuredOpinionSlug,
+    // The studio's "Feature post" box marks the featured opinion.
+    featured: opinions.find((o) => o.featured) ?? opinions[0] ?? null,
     editorsChoice,
-    mostRead: mostRead(opinions, info),
     authors: getOpinionAuthors(opinions),
   };
 };
@@ -280,13 +307,13 @@ export const getFeaturedPosts = async (excludeSlug: string) => {
   return posts;
 };
 
-/** Posts for the Communities section, optionally for one community. */
-export const getCommunityPosts = async (communitySlug?: string) => {
-  const communityFilter = communitySlug
-    ? ` && communitySlug == $communitySlug`
-    : "";
+/** Posts in the Communities section. */
+export const getCommunityPosts = async () => getSectionPosts("communities");
+
+/** Everything written about one community, whatever its section. */
+export const getPostsAboutCommunity = async (communitySlug: string) => {
   const { posts } = await fetchPublicPosts(
-    `${SECTION_EXPR} == "communities"${communityFilter}`,
+    `communitySlug == $communitySlug && ${NOT_SPONSORED}`,
     { communitySlug },
   );
   return posts;
@@ -308,7 +335,7 @@ export const searchPosts = async (searchTerm: string): Promise<PostType[]> => {
 
 export const getPostsByTag = async (tagSlug: string): Promise<PostType[]> => {
   const { posts } = await fetchPublicPosts(
-    `$tagSlug in categories[]->slug.current`,
+    `$tagSlug in categories[]->slug.current && ${NOT_SPONSORED}`,
     { tagSlug },
   );
   return posts;
@@ -316,8 +343,8 @@ export const getPostsByTag = async (tagSlug: string): Promise<PostType[]> => {
 
 export const getTag = async (tagSlug: string) =>
   sanityClient
-    .fetch<{ title: string } | null>(
-      groq`*[_type == "Category" && slug.current == $tagSlug][0]{ title }`,
+    .fetch<{ title: string; description?: string } | null>(
+      groq`*[_type == "Category" && slug.current == $tagSlug][0]{ title, description }`,
       { tagSlug },
     )
     .catch(() => null);
@@ -339,7 +366,7 @@ export const getAuthor = async (slug: string) => {
   try {
     return await sanityClient.fetch<AuthorType | null>(
       groq`*[_type == "Author" && slug.current == $slug][0] {
-        _id, name, "slug": slug.current, image, bio, role
+        _id, "name": coalesce(displayName, name), "slug": slug.current, image, bio, role
       }`,
       { slug },
     );
@@ -368,6 +395,66 @@ export const getAuthorPosts = async (authorSlug: string) => {
     { authorSlug },
   );
   return posts;
+};
+
+/** Posts whose main photograph is credited to this author. */
+export const getAuthorMedia = async (authorId: string) => {
+  const { posts } = await fetchPublicPosts(
+    `mainImage.credit._ref == $authorId && ${NOT_SPONSORED}`,
+    { authorId },
+  );
+  return posts;
+};
+
+/** The tags given their own block on the Arts page, two at most. */
+export const getArtsBlockTags = async () =>
+  (
+    await sanityClient
+      .fetch<{ title: string; slug: string }[]>(
+        groq`*[_type == "Category" && artsBlock == true] | order(title asc) { title, "slug": slug.current }`,
+      )
+      .catch(() => [])
+  ).slice(0, 2);
+
+/** The active promo for a placement, inside its dates, or null. */
+export type Promo = {
+  name: string;
+  alt: string;
+  url: string;
+  image: { asset?: { _ref: string } };
+};
+
+export const getPromo = async (placement: PromoPlacement) =>
+  sanityClient
+    .fetch<Promo | null>(
+      groq`*[_type == "promo" && active == true && placement == $placement
+        && (!defined(startDate) || startDate <= now())
+        && (!defined(endDate) || endDate >= now())
+      ] | order(_updatedAt desc)[0]{ name, alt, url, image }`,
+      { placement },
+      { next: { revalidate: 300 } },
+    )
+    .catch(() => null);
+
+// ============================================
+// Archive
+// ============================================
+
+const ARCHIVE_TIME_ZONE = "Africa/Lagos";
+
+/** "2026-01-02" in Lagos time, the day a piece counts as published. */
+export const archiveDay = (date: string) =>
+  new Date(date).toLocaleDateString("en-CA", { timeZone: ARCHIVE_TIME_ZONE });
+
+/** Every public newsroom post, grouped by publication day, newest first. */
+export const getArchive = async () => {
+  const { posts } = await fetchPublicPosts(NOT_SPONSORED);
+  const days = new Map<string, PostType[]>();
+  for (const post of posts) {
+    const day = archiveDay(post.date);
+    days.set(day, [...(days.get(day) ?? []), post]);
+  }
+  return days;
 };
 
 /** Opinion writers ranked by how many pieces they have published. */
