@@ -50,7 +50,7 @@ export const PAGES = {
     `/opinions/${OPINION_TYPE_PATHS[type]}`,
   arts: "/arts",
   communities: "/communities",
-  community: (slug: string) => `/communities/${slug}`,
+  community: (slug: string) => `/communities/${encodeURIComponent(slug)}`,
   blogs: "/blogs",
   multimedia: "/multimedia",
   streaming: "/streaming",
