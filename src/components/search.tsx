@@ -61,8 +61,10 @@ const SearchContent = () => {
 
   return (
     <main className="max-w-4xl mx-auto px-6 my-8 w-full min-h-screen">
+      <h1 className="sr-only">Search The Babcock Torch</h1>
       <div className="relative mb-12">
         <Input
+          aria-label="Search articles and opinions"
           placeholder="Search for articles and opinions..."
           className="h-auto p-4 rounded-none pr-12"
           value={inputValue}
