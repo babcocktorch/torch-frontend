@@ -1,44 +1,10 @@
-import SanityImage from "@/components/general/sanity-image";
 import Link from "next/link";
 import { CardByline } from "@/components/editorial/byline";
+import { CardImage } from "@/components/editorial/cards";
+import { SIZES } from "@/lib/image-sizes";
 import { postUrl } from "@/lib/posts";
-import { urlFor } from "@/lib/sanity.client";
 import type { PostType } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const StoryImage = ({
-  post,
-  width,
-  height,
-  priority,
-  className,
-}: {
-  post: PostType;
-  width: number;
-  height: number;
-  priority?: boolean;
-  className?: string;
-}) => (
-  <Link href={postUrl(post)} className={cn("block overflow-hidden bg-muted", className)}>
-    {post.mainImage?.asset ? (
-      <SanityImage
-        src={urlFor(post.mainImage).width(width).height(height).fit("crop").auto("format").url()}
-        alt={post.mainImage.alt || post.title}
-        width={width}
-        height={height}
-        priority={priority}
-        className="w-full h-auto object-cover hover:scale-[1.02] transition-transform duration-300"
-      />
-    ) : (
-      <div
-        className="w-full bg-linear-to-br from-gold/20 to-gold/5 flex items-center justify-center"
-        style={{ aspectRatio: `${width} / ${height}` }}
-      >
-        <span className="text-gold/40 text-5xl font-miller">T</span>
-      </div>
-    )}
-  </Link>
-);
 
 const Headline = ({
   post,
@@ -54,27 +20,52 @@ const Headline = ({
   </h3>
 );
 
-/** The one photograph that establishes a block's lead story. */
+/**
+ * The one photograph that establishes a block's lead story. "side" puts
+ * the headline, byline and standfirst in a left column with the photo to
+ * their right (the homepage lead); "stacked" puts the photo on top.
+ */
 export const LeadStory = ({
   post,
   priority,
   standfirst = true,
+  layout = "stacked",
+  sizes = SIZES.lead,
   headlineClassName = "text-2xl sm:text-3xl lg:text-4xl",
 }: {
   post: PostType;
   priority?: boolean;
   standfirst?: boolean;
+  layout?: "stacked" | "side";
+  sizes?: string;
   headlineClassName?: string;
-}) => (
-  <article className="flex flex-col gap-3">
-    <StoryImage post={post} width={1200} height={800} priority={priority} />
-    <Headline post={post} className={cn("mt-1", headlineClassName)} />
-    <CardByline post={post} />
-    {standfirst && post.description && (
-      <p className="text-muted-foreground leading-relaxed">{post.description}</p>
-    )}
-  </article>
-);
+}) => {
+  const text = (
+    <>
+      <Headline post={post} className={headlineClassName} />
+      <CardByline post={post} />
+      {standfirst && post.description && (
+        <p className="text-muted-foreground leading-relaxed">{post.description}</p>
+      )}
+    </>
+  );
+
+  if (layout === "side") {
+    return (
+      <article className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 md:gap-6">
+        <CardImage post={post} priority={priority} sizes={sizes} className="md:order-2" />
+        <div className="flex flex-col gap-3 md:order-1">{text}</div>
+      </article>
+    );
+  }
+
+  return (
+    <article className="flex flex-col gap-3">
+      <CardImage post={post} priority={priority} sizes={sizes} className="mb-1" />
+      {text}
+    </article>
+  );
+};
 
 /**
  * A secondary story: headline, byline and date, no photograph. The
@@ -100,10 +91,16 @@ export const StoryItem = ({
   </article>
 );
 
-/** A smaller photo-led item, shown with its picture from tablet width up. */
-export const PhotoStory = ({ post }: { post: PostType }) => (
-  <article className="flex flex-col gap-2">
-    <StoryImage post={post} width={600} height={400} className="hidden md:block mb-1" />
+/** A smaller photo-led item. */
+export const PhotoStory = ({
+  post,
+  className,
+}: {
+  post: PostType;
+  className?: string;
+}) => (
+  <article className={cn("flex flex-col gap-2", className)}>
+    <CardImage post={post} className="mb-1" />
     <Headline post={post} className="text-lg" />
     <CardByline post={post} />
   </article>
