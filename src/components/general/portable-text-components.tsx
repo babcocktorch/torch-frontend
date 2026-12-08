@@ -1,8 +1,16 @@
 import React from "react";
+import SanityImage from "@/components/general/sanity-image";
+import { SIZES } from "@/lib/image-sizes";
 import { urlFor } from "@/lib/sanity.client";
 import ImageCredit from "@/components/editorial/image-credit";
 import type { CreditedImage } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+/** Width and height from a Sanity asset ref: image-<id>-1200x800-jpg. */
+const refDimensions = (ref: string) => {
+  const match = ref.match(/-(\d+)x(\d+)-[a-z]+$/);
+  return match ? { width: Number(match[1]), height: Number(match[2]) } : null;
+};
 
 export const ptComponents = {
   types: {
@@ -11,17 +19,17 @@ export const ptComponents = {
         return null;
       }
 
+      const slot = value.wide ? 840 : 648;
+      const dims = refDimensions(value.asset._ref) ?? { width: 3, height: 2 };
+
       return (
         <figure className={cn("my-8", value.wide && "lg:-mx-24")}>
-          <img
-            src={urlFor(value)
-              .width(value.wide ? 1600 : 1200)
-              .quality(90)
-              .fit("max")
-              .auto("format")
-              .url()}
+          <SanityImage
+            src={urlFor(value).width(slot * 2).quality(90).fit("max").auto("format").url()}
+            width={slot}
+            height={Math.round((slot * dims.height) / dims.width)}
+            sizes={value.wide ? "(max-width: 1024px) 100vw, 840px" : SIZES.body}
             alt={value.alt || value.caption || ""}
-            loading="lazy"
             className="w-full h-auto"
           />
           <figcaption>
@@ -38,7 +46,7 @@ export const ptComponents = {
       </h1>
     ),
     h2: ({ children }: { children?: React.ReactNode }) => (
-      <h2 className="text-2xl font-semibold mb-4 mt-6 leading-tight text-foreground">
+      <h2 className="text-2xl font-normal mb-4 mt-8 leading-snug text-gold-deep dark:text-gold">
         {children}
       </h2>
     ),
@@ -94,7 +102,7 @@ export const ptComponents = {
       return (
         <a
           href={href}
-          className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
+          className="text-gold no-underline hover:underline underline-offset-2"
           {...(isExternal && !href.startsWith("mailto:")
             ? { target: "_blank", rel: "noreferrer noopener" }
             : {})}
