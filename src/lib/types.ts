@@ -64,6 +64,10 @@ export type PostType = {
   opinionType?: OpinionType;
   multimediaType?: MultimediaType;
   headerStyle?: "standard" | "overlay";
+  /** Banner header with centred headline and drop cap. */
+  featureHeader?: boolean | null;
+  /** Arts review credits under the headline. */
+  dek?: string | null;
   videoUrl?: string;
   sponsor?: string;
   sponsorUrl?: string;
@@ -121,8 +125,6 @@ export type AdminArticle = {
   author: string;
   type: string;
   visibility: "public" | "private";
-  isEditorsPick: boolean;
-  isFeaturedOpinion: boolean;
   lastSyncedAt: string;
   createdAt?: string;
 };
