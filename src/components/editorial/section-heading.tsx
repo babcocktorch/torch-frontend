@@ -2,8 +2,9 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * Block header used across the homepage and section pages: the block name
- * in caps on the left, VIEW ALL on the right, on one line over a rule.
+ * Block header used across the site: the block name in caps over a rule.
+ * Paired with VIEW ALL, the name sits left and VIEW ALL right. Alone (Most
+ * Read, Editors' Choice), the name is centred so it leaves no dead space.
  */
 const SectionHeading = ({
   title,
@@ -16,7 +17,8 @@ const SectionHeading = ({
 }) => (
   <div
     className={cn(
-      "flex items-end justify-between gap-4 border-b-2 border-foreground pb-1.5 mb-4",
+      "flex items-end gap-4 border-b-2 border-foreground pb-1.5 mb-4",
+      href ? "justify-between" : "justify-center text-center",
       className,
     )}
   >
