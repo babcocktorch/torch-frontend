@@ -1,7 +1,7 @@
 import { BASE_URL, IMAGES, PAGES } from "@/lib/constants";
 import {
   getCommunityBySlug,
-  getCommunityPosts,
+  getPostsAboutCommunity,
 } from "@/lib/requests";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -71,7 +71,7 @@ const CommunityPage = async ({
 
   const [{ data: community, error }, stories] = await Promise.all([
     getCommunityBySlug(slug),
-    getCommunityPosts(slug),
+    getPostsAboutCommunity(slug),
   ]);
 
   if (!community || error) {
@@ -188,7 +188,7 @@ const CommunityPage = async ({
         {stories.length > 0 ? (
           <div>
             {stories.map((story) => (
-              <FeedItem key={story._id} post={story} />
+              <FeedItem key={story._id} post={story} showSection />
             ))}
           </div>
         ) : (
