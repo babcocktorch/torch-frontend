@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/gallery", destination: "/multimedia", permanent: true },
     { source: "/gallery/:path*", destination: "/multimedia", permanent: true },
+    // The three BIMUN tags were collapsed into one; the old URLs were shared.
+    { source: "/tags/bimun26-resolutions", destination: "/tags/bimun26", statusCode: 301 },
+    { source: "/tags/bimun26-ipc", destination: "/tags/bimun26", statusCode: 301 },
   ],
 };
 
