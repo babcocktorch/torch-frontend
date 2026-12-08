@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Sanity Studio - The Babcock Torch",
-  description: "Content management studio for The Babcock Torch",
+  title: "Studio",
+  robots: { index: false, follow: false },
 };
 
 export default function StudioLayout({
