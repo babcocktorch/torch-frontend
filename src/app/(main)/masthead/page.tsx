@@ -1,35 +1,16 @@
-import { BASE_URL, IMAGES, PAGES } from "@/lib/constants";
+import { PAGES } from "@/lib/constants";
 import { getMastheadGuards, getMastheadMembers, getPolicyMarkdown } from "@/lib/requests";
-import { Metadata } from "next";
 import MastheadHome from "@/components/masthead/home";
+import { pageMetadata } from "@/lib/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Masthead | The Babcock Torch",
-  metadataBase: new URL(BASE_URL),
+export const metadata = pageMetadata({
+  title: "Masthead",
   description:
-    "The Masthead is the editorial team that oversees the publication of The Babcock Torch.",
-  alternates: {
-    canonical: BASE_URL,
-  },
-  openGraph: {
-    images: BASE_URL + IMAGES.logos.logo.src,
-    url: BASE_URL + PAGES.masthead,
-    title: "Masthead | The Babcock Torch",
-    description:
-      "The Masthead is the editorial team that oversees the publication of The Babcock Torch.",
-    type: "website",
-    siteName: "Masthead | The Babcock Torch",
-  },
-  twitter: {
-    title: "Masthead | The Babcock Torch",
-    description:
-      "The Masthead is the editorial team that oversees the publication of The Babcock Torch.",
-    images: BASE_URL + IMAGES.logos.logo.src,
-    card: "summary_large_image",
-  },
-};
+    "The editors, writers and photographers who run The Babcock Torch.",
+  path: PAGES.masthead,
+});
 
 const MastheadPage = async () => {
   const [guards, members, policy] = await Promise.all([
