@@ -89,6 +89,8 @@
 
   /* CUSTOM COLORS */
   --color-gold: oklch(0.6248 0.1267 86.42);
+  /* A darker, flatter gold for sub-headings in article bodies. */
+  --color-gold-deep: oklch(0.5 0.1 82);
 }
 
 * {
@@ -206,8 +208,13 @@ input::-webkit-inner-spin-button {
 }
 
 /* Article body measure: roughly 65-75 characters per line. */
+/*
+ * The prose column: a fixed cap, about 70 characters a line at the body
+ * size. Set in rem rather than ch, because ch measures the "0" glyph and
+ * the cap drifted to 88 characters on wide screens.
+ */
 .article-measure {
-  max-width: 68ch;
+  max-width: 40.5rem;
 }
 
 /* Drop cap on the opening paragraph of feature and photo essay bodies. */
