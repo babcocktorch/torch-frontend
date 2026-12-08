@@ -98,6 +98,16 @@ const Sidebar = () => {
           <Button asChild className={itemClass}>
             <a href={PAGES.business}>Advertise</a>
           </Button>
+          <Button asChild className={itemClass}>
+            <Link href={PAGES.archive} onClick={close}>
+              Archive
+            </Link>
+          </Button>
+          <Button asChild className={itemClass}>
+            <Link href={PAGES.donate} onClick={close}>
+              Donate
+            </Link>
+          </Button>
           <IdeaSubmission
             defaultType="News Tip"
             trigger={<Button className={itemClass}>Tips</Button>}
