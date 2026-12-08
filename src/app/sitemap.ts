@@ -39,6 +39,18 @@ const STATIC_PAGES: { path: string; changeFrequency: Entry["changeFrequency"]; p
 /** Tag slugs that redirect elsewhere (next.config.ts); list the target only. */
 const REDIRECTED_TAGS = new Set(["bimun26-resolutions", "bimun26-ipc"]);
 
+/**
+ * Next writes URLs into the XML as they are, so escape them here: Sanity
+ * image URLs carry "&" in their query strings, which breaks the file.
+ */
+const xml = (value: string) =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+
 const latest = (dates: string[]) =>
   dates.length ? new Date(Math.max(...dates.map((d) => new Date(d).getTime()))) : undefined;
 
@@ -113,7 +125,11 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     });
   }
 
-  return entries;
+  return entries.map((entry) => ({
+    ...entry,
+    url: xml(entry.url),
+    ...(entry.images ? { images: entry.images.map(xml) } : {}),
+  }));
 };
 
 export default sitemap;
