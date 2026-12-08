@@ -1,19 +1,18 @@
 import { IoArrowForward } from "react-icons/io5";
 import SectionBanner, { BannerButton, SubNav } from "@/components/editorial/section-banner";
+import OpinionBox from "@/components/editorial/opinion-box";
 import ContributorCTA from "@/components/general/contributor-cta";
 import OpinionSubmission from "@/components/general/opinion-submission";
-import { MostRead } from "@/components/home/rail";
 import EditorsChoice from "@/components/opinions/editors-choice";
 import Opinionists from "@/components/opinions/opinionists";
 import { IMAGES, PAGES } from "@/lib/constants";
-import { opinionTypeOf } from "@/lib/posts";
+import { OPINION_TYPE_LABELS, opinionTypeOf } from "@/lib/posts";
 import type { OpinionAuthor, PostType } from "@/lib/types";
 import { FeaturedOpinion, OpinionGrid, OpinionTypeBlock } from "./opinion-card";
 
 export const OPINION_TABS = [
   { id: "home", label: "Home" },
   { id: "editors-choice", label: "Editors' Choice" },
-  { id: "most-read", label: "Most Read" },
   { id: "opinionists", label: "Opinionists" },
 ] as const;
 
@@ -25,9 +24,8 @@ const tabHref = (tab: OpinionTab) =>
 type OpinionsHomeProps = {
   tab: OpinionTab;
   opinions: PostType[];
-  featuredOpinionSlug: string | null;
+  featured: PostType | null;
   editorsChoice: PostType[];
-  mostRead: PostType[];
   authors: OpinionAuthor[];
 };
 
@@ -38,13 +36,10 @@ const Empty = ({ children }: { children: React.ReactNode }) => (
 const OpinionsHome = ({
   tab,
   opinions,
-  featuredOpinionSlug,
+  featured,
   editorsChoice,
-  mostRead,
   authors,
 }: OpinionsHomeProps) => {
-  const featured =
-    opinions.find((o) => o.slug === featuredOpinionSlug) ?? opinions[0];
   const rest = opinions.filter((o) => o !== featured);
   const latest = rest.slice(0, 3);
   // The per-type blocks continue past what the top grid already shows.
@@ -54,11 +49,18 @@ const OpinionsHome = ({
   return (
     <main className="w-full mb-8">
       <SubNav
-        items={OPINION_TABS.map((t) => ({
-          label: t.label,
-          href: tabHref(t.id),
-          active: t.id === tab,
-        }))}
+        items={[
+          { label: "Home", href: tabHref("home"), active: tab === "home" },
+          ...(["editorial", "op-ed", "letter"] as const).map((type) => ({
+            label: OPINION_TYPE_LABELS[type],
+            href: PAGES.opinionType(type),
+          })),
+          ...OPINION_TABS.filter((t) => t.id !== "home").map((t) => ({
+            label: t.label,
+            href: tabHref(t.id),
+            active: t.id === tab,
+          })),
+        ]}
       />
 
       <SectionBanner
@@ -82,25 +84,19 @@ const OpinionsHome = ({
               <div className="flex flex-col gap-12 min-w-0">
                 <FeaturedOpinion post={featured} />
                 <OpinionGrid posts={latest} />
-                <OpinionTypeBlock
-                  title="Editorials"
-                  href={PAGES.opinionType("editorial")}
-                  posts={ofType("editorial")}
-                />
-                <OpinionTypeBlock
-                  title="Op Eds"
-                  href={PAGES.opinionType("op-ed")}
-                  posts={ofType("op-ed")}
-                />
-                <OpinionTypeBlock
-                  title="Letters"
-                  href={PAGES.opinionType("letter")}
-                  posts={ofType("letter")}
-                />
+                {/* Editorials, Op Eds, Letters; a type with nothing yet stays hidden. */}
+                {(["editorial", "op-ed", "letter"] as const).map((type) => (
+                  <OpinionTypeBlock
+                    key={type}
+                    title={OPINION_TYPE_LABELS[type]}
+                    href={PAGES.opinionType(type)}
+                    posts={ofType(type)}
+                  />
+                ))}
               </div>
               <aside className="flex flex-col gap-10 lg:border-l lg:pl-6">
                 <EditorsChoice posts={editorsChoice} />
-                <MostRead title="Most Read Opinions" posts={mostRead} />
+                <OpinionBox />
               </aside>
             </div>
           ) : (
@@ -112,13 +108,6 @@ const OpinionsHome = ({
             <OpinionGrid posts={editorsChoice} />
           ) : (
             <Empty>The editors have not picked any pieces yet.</Empty>
-          ))}
-
-        {tab === "most-read" &&
-          (mostRead.length ? (
-            <OpinionGrid posts={mostRead} />
-          ) : (
-            <Empty>Nothing to rank yet. Check back soon.</Empty>
           ))}
 
         {tab === "opinionists" && <Opinionists authors={authors} />}
