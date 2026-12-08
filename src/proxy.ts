@@ -1,20 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { ADMIN_PAGES, PAGES } from "./lib/constants";
+import { ADMIN_PAGES } from "./lib/constants";
 
-const BUSINESS_HOST = /^business\./i;
-
+/** Sends visitors without a session to the admin login, and back again. */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
-  // business.babcocktorch.com serves the commercial page at its root.
-  if (pathname === "/") {
-    const host = request.headers.get("host") ?? "";
-    if (BUSINESS_HOST.test(host)) {
-      return NextResponse.rewrite(new URL(PAGES.business, request.url));
-    }
-    return NextResponse.next();
-  }
 
   const token = request.cookies.get("torch-admin-token");
   const isAuthPage =
@@ -32,5 +22,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/admin/:path*"],
+  matcher: ["/admin/:path*"],
 };
