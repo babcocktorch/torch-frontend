@@ -62,6 +62,11 @@ export const PAGES = {
   ask_the_torch_ai: "/ask-the-torch-ai",
   business: "/business",
   vendors: "/vendors",
+  donate: "/donate",
+  archive: "/archive",
+  archiveYear: (year: string | number) => `/archive/${year}`,
+  /** day is "2026-01-02". */
+  archiveDay: (day: string) => `/archive/${day.slice(0, 4)}/${day.slice(5)}`,
   search: (query?: string) =>
     "/search" + (query ? `?q=${encodeURIComponent(query)}` : ""),
   tag: (slug: string) => `/tags/${slug}`,
@@ -71,6 +76,12 @@ export const PAGES = {
   image: (slug: string) => `/image/${slug}`,
   author: (slug: string) => `/author/${slug}`,
 };
+
+/**
+ * The Paystack Payment Page for donations. Created in the Paystack
+ * dashboard; until it exists the donate page offers email instead.
+ */
+export const DONATE_URL = process.env.NEXT_PUBLIC_DONATE_URL || "";
 
 export const CREDENTIALS = {
   sanity_project_id: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "",
@@ -91,7 +102,7 @@ export const CREDENTIALS = {
 
 /** The navigation bar, in order. Arts sits directly after Opinions. */
 export const NAV_BAR = [
-  { name: "News", href: PAGES.home },
+  { name: "News", href: PAGES.news },
   { name: "Opinions", href: PAGES.opinions },
   { name: "Arts", href: PAGES.arts },
   { name: "Communities", href: PAGES.communities },
@@ -137,9 +148,6 @@ export const BACKEND_API_ROUTES = {
     articles: "/api/v2/admin/articles",
     articleVisibility: (id: string) =>
       `/api/v2/admin/articles/${id}/visibility`,
-    editorsPick: (id: string) => `/api/v2/admin/articles/${id}/editors-pick`,
-    featuredOpinion: (id: string) =>
-      `/api/v2/admin/articles/${id}/featured-opinion`,
     // Community management
     communities: "/api/v2/admin/communities",
     community: (id: string) => `/api/v2/admin/communities/${id}`,
