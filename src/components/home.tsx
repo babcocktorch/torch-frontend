@@ -40,6 +40,7 @@ const Home = ({ news, opinions, arts, blogs, sponsored, rail, mostRead }: HomePr
 
   return (
     <main className="w-full max-w-7xl flex flex-col py-8 gap-10 px-6">
+      <h1 className="sr-only">The Babcock Torch: Babcock University&apos;s student newspaper</h1>
       <div className={MAIN_AND_RAIL}>
         <div className="flex flex-col gap-6 lg:gap-10 min-w-0">
           <NewsGroup posts={group} />
