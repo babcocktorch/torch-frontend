@@ -25,8 +25,17 @@ const Footer = () => {
     theme === "dark" ? IMAGES.logos.osgard_white : IMAGES.logos.osgard_gold;
 
   return (
-    <footer className="w-full dark:bg-black bg-white py-16 px-6 md:px-16">
-      <div className="max-w-7xl mx-auto">
+    <footer className="relative overflow-hidden w-full dark:bg-black bg-white py-16 px-6 md:px-16">
+      {/* The torch, large and slanted, bleeding off the lower left. */}
+      <Image
+        src={IMAGES.torch_motif.src}
+        width={IMAGES.torch_motif.width}
+        height={IMAGES.torch_motif.height}
+        alt=""
+        aria-hidden
+        className="absolute -left-40 -bottom-48 w-[36rem] md:w-[46rem] h-auto -rotate-12 opacity-[0.07] dark:opacity-[0.1] pointer-events-none select-none"
+      />
+      <div className="relative max-w-7xl mx-auto">
         {/* Logo and Tagline */}
         <div className="flex flex-col items-start mb-8">
           <Link href={PAGES.home}>
@@ -59,6 +68,11 @@ const Footer = () => {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link href={PAGES.archive} className="hover:opacity-70 transition">
+                  Archive
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -66,6 +80,11 @@ const Footer = () => {
           <div>
             <h3 className="font-semibold text-base mb-6">Support</h3>
             <ul className="space-y-3 text-sm text-muted-foreground">
+              <li>
+                <Link href={PAGES.donate} className="hover:opacity-70 transition">
+                  Donate to The Torch
+                </Link>
+              </li>
               <li>
                 <a href={PAGES.business} className="hover:opacity-70 transition">
                   Advertise
