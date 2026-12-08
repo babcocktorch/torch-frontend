@@ -1,37 +1,32 @@
 import Home from "@/components/home";
-import { BASE_URL, IMAGES } from "@/lib/constants";
+import JsonLd from "@/components/general/json-ld";
+import { PAGES } from "@/lib/constants";
+import {
+  organizationJsonLd,
+  pageMetadata,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  websiteJsonLd,
+} from "@/lib/metadata";
 import { getHomepage } from "@/lib/requests";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
-const DESCRIPTION =
-  "The Babcock Torch is a student-led publication dedicated to amplifying the voices of the Babcock University community.";
-
 export const metadata: Metadata = {
-  title: "The Babcock Torch",
-  metadataBase: new URL(BASE_URL),
-  description: DESCRIPTION,
-  alternates: { canonical: BASE_URL },
-  openGraph: {
-    images: BASE_URL + IMAGES.logos.logo.src,
-    url: BASE_URL,
-    title: "The Babcock Torch",
-    description: DESCRIPTION,
-    type: "website",
-    siteName: "The Babcock Torch",
-  },
-  twitter: {
-    title: "The Babcock Torch",
-    description: DESCRIPTION,
-    images: BASE_URL + IMAGES.logos.logo.src,
-    card: "summary_large_image",
-  },
+  ...pageMetadata({ title: SITE_NAME, description: SITE_DESCRIPTION, path: PAGES.home }),
+  // The homepage is the one page whose title is just the site's name.
+  title: { absolute: SITE_NAME },
 };
 
 const HomePage = async () => {
   const data = await getHomepage();
-  return <Home {...data} />;
+  return (
+    <>
+      <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
+      <Home {...data} />
+    </>
+  );
 };
 
 export default HomePage;
