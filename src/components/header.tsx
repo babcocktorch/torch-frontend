@@ -17,6 +17,9 @@ import { Mail } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { getWeather } from "@/lib/requests";
 
+/** Nav items that fit across a phone; the menu carries every section. */
+const MOBILE_NAV_ITEMS = 5;
+
 const Header = () => {
   const theme = useAtomValue(app_theme);
   const immersive = useAtomValue(immersive_header);
@@ -139,14 +142,18 @@ const Header = () => {
           </div>
         </div>
 
-        {/* Navigation Menu */}
-        <nav className="w-full border-t overflow-x-auto scrollbar-hide flex whitespace-nowrap">
-          <div className="flex items-center justify-start md:justify-center px-2 py-0.5 flex-1 min-w-max">
+        {/* Navigation Menu: the first five on phones, the rest in the menu. */}
+        <nav className="w-full border-t flex whitespace-nowrap">
+          <div className="flex items-center justify-center px-1 py-0.5 flex-1">
             {NAV_BAR.map((category, i) => (
-              <Link href={category.href} key={i}>
+              <Link
+                href={category.href}
+                key={i}
+                className={cn(i >= MOBILE_NAV_ITEMS && "hidden md:block")}
+              >
                 <div
                   className={cn(
-                    "px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent hover:border-primary transition-colors cursor-pointer",
+                    "px-2 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent hover:border-primary transition-colors cursor-pointer",
                     isActive(category.href)
                       ? "border-primary font-semibold"
                       : "text-muted-foreground hover:text-foreground",
