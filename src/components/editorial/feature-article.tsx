@@ -10,7 +10,9 @@ import { ArticleByline, LongDate } from "./byline";
 import ImageCredit from "./image-credit";
 import Immersive from "./immersive";
 import PhotoEssay from "./photo-essay";
+import ArticleEnd from "./article-end";
 import SeeMoreOn from "./see-more-on";
+import { isPhotoEssay as photoEssay } from "@/lib/posts";
 
 /**
  * Overlay header for photo essays: the photograph fills the screen with
@@ -46,9 +48,9 @@ const OverlayHeader = ({ post }: { post: PostType }) => (
 );
 
 /**
- * Feature header used by Arts pieces and standard photo essays: banner
- * photo, centred credit, centred headline and standfirst, then a
- * left-aligned byline and date with sharing at the right.
+ * Feature header, for photo essays and designated features: banner photo,
+ * centred credit, centred headline (and dek), then a left-aligned byline
+ * and date with sharing at the right.
  */
 const StandardHeader = ({
   post,
@@ -80,9 +82,9 @@ const StandardHeader = ({
       <h1 className="text-masthead font-miller font-semibold text-4xl sm:text-5xl lg:text-6xl leading-[1.1]">
         {post.title}
       </h1>
-      {post.description && (
+      {post.dek && (
         <p className="mt-5 font-miller italic text-lg sm:text-xl text-muted-foreground">
-          {post.description}
+          {post.dek}
         </p>
       )}
     </div>
@@ -99,7 +101,7 @@ const StandardHeader = ({
   </header>
 );
 
-/** Arts pieces and photo essays. */
+/** Photo essays and any post with the feature header switched on. */
 const FeatureArticle = ({
   post,
   share,
@@ -107,8 +109,7 @@ const FeatureArticle = ({
   post: PostType;
   share: SharePostProps;
 }) => {
-  const isPhotoEssay =
-    post.section === "multimedia" && post.multimediaType === "photo-essay";
+  const isPhotoEssay = photoEssay(post);
   const overlay = isPhotoEssay && post.headerStyle === "overlay";
 
   return (
@@ -128,11 +129,6 @@ const FeatureArticle = ({
 
         {isPhotoEssay ? (
           <div className="mt-10">
-            {overlay && post.description && (
-              <p className="article-measure mx-auto px-6 mb-12 font-miller italic text-lg sm:text-xl text-muted-foreground">
-                {post.description}
-              </p>
-            )}
             <PhotoEssay blocks={post.photoEssay} />
           </div>
         ) : (
@@ -148,6 +144,8 @@ const FeatureArticle = ({
 
         <ReadTracker slug={post.slug} />
       </article>
+
+      <ArticleEnd post={post} />
     </main>
   );
 };
