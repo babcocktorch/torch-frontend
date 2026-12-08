@@ -58,6 +58,8 @@ export type PostType = {
   mainImage?: CreditedImage;
   description: string;
   date: string;
+  /** Last edit in the studio; the sitemap's lastmod and dateModified. */
+  updatedAt?: string;
   isPublished: boolean;
   featured: boolean;
   section: Section;
