@@ -29,9 +29,9 @@ const PRODUCTS = [
 ];
 
 /**
- * The advertising page, linked from Advertise in the menu and footer.
- * proxy.ts also serves it at the root of business.babcocktorch.com if that
- * domain is ever pointed here, so links back to the newsroom are absolute.
+ * The advertising page: rate card and enquiries, linked from Advertise in
+ * the menu and footer. The Business Board's own site at
+ * business.babcocktorch.com is a separate project.
  */
 const BusinessPage = async () => {
   const portfolio = (await getSectionPosts("sponsored")).slice(0, 9);
