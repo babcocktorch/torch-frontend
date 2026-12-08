@@ -1,22 +1,16 @@
-import { BASE_URL, IMAGES } from "@/lib/constants";
+import { PAGES } from "@/lib/constants";
 import { getAllPublicPosts } from "@/lib/requests";
-import { Metadata } from "next";
 import TopStoriesContent from "@/components/top-stories/home";
+import { pageMetadata } from "@/lib/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Top Stories | The Babcock Torch",
-  metadataBase: new URL(BASE_URL),
+export const metadata = pageMetadata({
+  title: "Top Stories",
   description:
-    "Browse every story ever published on The Babcock Torch — Babcock University's student-led publication.",
-  openGraph: {
-    images: BASE_URL + IMAGES.logos.logo.src,
-    title: "Top Stories | The Babcock Torch",
-    description: "Browse every story ever published on The Babcock Torch.",
-    type: "website",
-  },
-};
+    "Every story published on The Babcock Torch, Babcock University's student-run newspaper.",
+  path: PAGES.top_stories,
+});
 
 const TopStoriesPage = async () => {
   const posts = (await getAllPublicPosts()).filter(
