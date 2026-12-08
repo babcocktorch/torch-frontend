@@ -1,11 +1,12 @@
 import { FeedItem } from "@/components/editorial/section-page";
 import LoadMore from "@/components/general/load-more";
-import { BASE_URL, PAGES } from "@/lib/constants";
+import { PAGES } from "@/lib/constants";
+import { pageMetadata } from "@/lib/metadata";
 import { SECTION_CARD_LABELS } from "@/lib/posts";
 import { getAuthor, getAuthorMedia, getAuthorPosts } from "@/lib/requests";
 import type { PostType } from "@/lib/types";
 import { urlFor } from "@/lib/sanity.client";
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import SanityImage from "@/components/general/sanity-image";
 import { notFound } from "next/navigation";
 import { PortableText } from "@portabletext/react";
@@ -18,40 +19,20 @@ export const generateMetadata = async ({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> => {
   const { slug } = await params;
-
   const author = await getAuthor(slug);
+  if (!author) return { title: "Author not found" };
 
-  if (!author) {
-    return {
-      title: "Author Not Found — The Babcock Torch",
-    };
-  }
+  const description = author.role
+    ? `${author.name}, ${author.role} at The Babcock Torch. Read their latest articles.`
+    : `Read articles by ${author.name} on The Babcock Torch.`;
+  const metadata = pageMetadata({ title: author.name, description, path: PAGES.author(slug) });
+  if (!author.image) return metadata;
 
-  const authorImageUrl = author.image
-    ? urlFor(author.image).width(800).height(800).quality(100).url()
-    : `https://api.dicebear.com/9.x/lorelei-neutral/png?seed=${author.name}`;
-
+  const image = urlFor(author.image).width(800).height(800).quality(90).url();
   return {
-    title: `${author.name} — The Babcock Torch`,
-    metadataBase: new URL(BASE_URL),
-    description: `Read articles by ${author.name} on The Babcock Torch.`,
-    alternates: {
-      canonical: BASE_URL + PAGES.author(slug),
-    },
-    openGraph: {
-      images: authorImageUrl,
-      url: BASE_URL + PAGES.author(slug),
-      title: `${author.name} — The Babcock Torch`,
-      description: `Read articles by ${author.name} on The Babcock Torch.`,
-      type: "profile",
-      siteName: "The Babcock Torch",
-    },
-    twitter: {
-      title: `${author.name} — The Babcock Torch`,
-      description: `Read articles by ${author.name} on The Babcock Torch.`,
-      images: authorImageUrl,
-      card: "summary",
-    },
+    ...metadata,
+    openGraph: { ...metadata.openGraph, type: "profile", images: { url: image, width: 800, height: 800 } },
+    twitter: { ...metadata.twitter, card: "summary", images: image },
   };
 };
 
