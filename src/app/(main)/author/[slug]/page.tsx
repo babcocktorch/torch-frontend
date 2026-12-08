@@ -1,6 +1,9 @@
 import { FeedItem } from "@/components/editorial/section-page";
+import LoadMore from "@/components/general/load-more";
 import { BASE_URL, PAGES } from "@/lib/constants";
-import { getAuthor, getAuthorPosts } from "@/lib/requests";
+import { SECTION_CARD_LABELS } from "@/lib/posts";
+import { getAuthor, getAuthorMedia, getAuthorPosts } from "@/lib/requests";
+import type { PostType } from "@/lib/types";
 import { urlFor } from "@/lib/sanity.client";
 import { Metadata } from "next";
 import SanityImage from "@/components/general/sanity-image";
@@ -52,6 +55,31 @@ export const generateMetadata = async ({
   };
 };
 
+/** Latest Articles or Latest Media: section in caps, headline, byline, standfirst. */
+const AuthorList = ({ id, title, posts }: { id: string; title: string; posts: PostType[] }) => (
+  <section id={id} className="scroll-mt-32">
+    <h2 className="text-sm font-bold uppercase tracking-[0.18em] border-b-2 border-foreground pb-1.5">
+      {title}
+    </h2>
+    <LoadMore>
+      {posts.map((post) => (
+        <FeedItem
+          key={post._id}
+          post={post}
+          thumb="none"
+          label={SECTION_CARD_LABELS[post.section]}
+        />
+      ))}
+    </LoadMore>
+  </section>
+);
+
+/**
+ * A writer page: photo left, then the writing role in caps above the name
+ * and a short bio. The role is the board they write for; any masthead
+ * position belongs in the bio. Articles they wrote, then images credited
+ * to them, ten at a time.
+ */
 const AuthorPage = async ({
   params,
 }: {
@@ -60,16 +88,16 @@ const AuthorPage = async ({
   const { slug } = await params;
 
   const author = await getAuthor(slug);
+  if (!author) notFound();
 
-  if (!author) {
-    return notFound();
-  }
-
-  const posts = await getAuthorPosts(author.slug);
+  const [posts, media] = await Promise.all([
+    getAuthorPosts(author.slug),
+    getAuthorMedia(author._id),
+  ]);
 
   const authorImageUrl = author.image
-    ? urlFor(author.image).width(400).height(400).quality(100).url()
-    : `https://api.dicebear.com/9.x/lorelei-neutral/png?seed=${author.name}`;
+    ? urlFor(author.image).width(224).height(224).fit("crop").url()
+    : `https://api.dicebear.com/9.x/lorelei-neutral/png?seed=${encodeURIComponent(author.name)}`;
 
   const isIPC =
     slug === "international-press-committee" ||
@@ -77,93 +105,69 @@ const AuthorPage = async ({
     author.name?.toLowerCase().includes("international press committee");
 
   return (
-    <main className="w-full max-w-4xl mx-auto px-6 my-8">
-      <div className="grid grid-cols-1 gap-8">
-        {/* Author Header */}
-        <div className="flex flex-col items-center text-center gap-6 pb-8 border-b">
-          <div className="relative w-32 h-32">
-            <SanityImage
-              src={authorImageUrl}
-              alt={author.name}
-              width={128}
-              height={128}
-              className="rounded-full object-cover border-2"
-            />
-          </div>
-
-          <div className="flex flex-col items-center gap-4">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold font-miller">
-              {author.name}
-            </h1>
-            {author.role && (
-              <p className="-mt-2 text-sm uppercase tracking-widest text-gold font-semibold">
-                {author.role}
-              </p>
-            )}
-
-            {isIPC && (
-              <div className="mt-2 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white text-left max-w-2xl border border-[#3157CC]/30 shadow-md">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[10px] font-bold tracking-[0.2em] text-[#FFDC61] uppercase">
-                    BIMUN26 IPC Simulation
-                  </span>
-                </div>
-                <h2 className="text-base sm:text-lg font-semibold mb-2 font-miller text-white">
-                  About the International Press Committee (IPC)
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Articles published under this profile were produced by
-                  delegates of the International Press Committee at BIMUN26,
-                  simulating international press coverage. The work published
-                  here does not represent the official stance of the named press
-                  organizations or the editorial voice of{" "}
-                  <em>The Babcock Torch</em>.
-                </p>
-              </div>
-            )}
-
-            {author.bio && author.bio.length > 0 && (
-              <div className="text-muted-foreground max-w-2xl prose prose-sm">
-                <PortableText
-                  value={author.bio}
-                  components={{
-                    block: {
-                      normal: ({ children }) => (
-                        <p className="mb-2">{children}</p>
-                      ),
-                    },
-                  }}
-                />
-              </div>
-            )}
-
-            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <span>{posts.length}</span>
-              <span>
-                {posts.length === 1 ? "Article" : "Articles"} Published
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Author's Articles */}
-        <div className="flex flex-col gap-6">
-          <h2 className="text-xl sm:text-2xl font-semibold font-miller">
-            Articles by {author.name}
-          </h2>
-
-          {posts.length === 0 ? (
-            <p className="text-muted-foreground text-center py-12">
-              No articles published yet.
+    <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 my-8">
+      <header className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6 pb-8 border-b">
+        <SanityImage
+          src={authorImageUrl}
+          alt={author.name}
+          width={112}
+          height={112}
+          sizes="112px"
+          className="w-24 h-24 md:w-28 md:h-28 shrink-0 rounded-full object-cover"
+        />
+        <div className="flex flex-col gap-2 min-w-0">
+          {author.role && (
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              {author.role}
             </p>
-          ) : (
-            <div className="border-t border-border">
-              {posts.map((post) => (
-                <FeedItem key={post._id} post={post} showSection />
-              ))}
+          )}
+          <h1 className="font-miller font-semibold text-3xl md:text-4xl leading-tight">
+            {author.name}
+          </h1>
+          {author.bio && author.bio.length > 0 && (
+            <div className="text-muted-foreground [&_a]:text-gold">
+              <PortableText
+                value={author.bio}
+                components={{
+                  block: { normal: ({ children }) => <p className="mb-2 last:mb-0">{children}</p> },
+                }}
+              />
             </div>
           )}
         </div>
+      </header>
+
+      {isIPC && (
+        <div className="mt-8 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white max-w-2xl border border-[#3157CC]/30 shadow-md">
+          <span className="text-[10px] font-bold tracking-[0.2em] text-[#FFDC61] uppercase">
+            BIMUN26 IPC Simulation
+          </span>
+          <h2 className="mt-2 text-base sm:text-lg font-semibold mb-2 font-miller text-white">
+            About the International Press Committee (IPC)
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Articles published under this profile were produced by delegates of
+            the International Press Committee at BIMUN26, simulating
+            international press coverage. The work published here does not
+            represent the official stance of the named press organizations or
+            the editorial voice of <em>The Babcock Torch</em>.
+          </p>
+        </div>
+      )}
+
+      {posts.length > 0 && media.length > 0 && (
+        <nav className="flex gap-6 mt-6 text-sm font-semibold">
+          <a href="#articles" className="text-gold hover:underline">Jump to Articles</a>
+          <a href="#media" className="text-gold hover:underline">Jump to Media</a>
+        </nav>
+      )}
+
+      <div className="flex flex-col gap-12 mt-10">
+        {posts.length > 0 && <AuthorList id="articles" title="Latest Articles" posts={posts} />}
+        {media.length > 0 && <AuthorList id="media" title="Latest Media" posts={media} />}
+        {posts.length === 0 && media.length === 0 && (
+          <p className="text-muted-foreground text-center py-12">Nothing published yet.</p>
+        )}
       </div>
     </main>
   );
