@@ -1,26 +1,24 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { PAGES } from "@/lib/constants";
-import { SECTION_LABELS, SECTION_PAGES } from "@/lib/posts";
 import type { PostType } from "@/lib/types";
 
-/** "See more on: Theatre, Arts". Tags first, then the section. */
+/**
+ * "See more on: Theatre, BIMUN26". Topic tags only: the section is already
+ * printed above the headline. No tags, no line.
+ */
 const SeeMoreOn = ({ post }: { post: PostType }) => {
-  const links = [
-    ...(post.categories ?? [])
-      .filter((tag) => tag.slug)
-      .map((tag) => ({ label: tag.title, href: PAGES.tag(tag.slug!) })),
-    { label: SECTION_LABELS[post.section], href: SECTION_PAGES[post.section] },
-  ];
+  const tags = (post.categories ?? []).filter((tag) => tag.slug);
+  if (tags.length === 0) return null;
 
   return (
     <p className="mt-10 text-sm font-semibold uppercase tracking-wider">
       See more on:{" "}
-      {links.map((link, i) => (
-        <Fragment key={link.href}>
+      {tags.map((tag, i) => (
+        <Fragment key={tag.slug}>
           {i > 0 && ", "}
-          <Link href={link.href} className="text-gold hover:underline">
-            {link.label}
+          <Link href={PAGES.tag(tag.slug!)} className="text-gold hover:underline">
+            {tag.title}
           </Link>
         </Fragment>
       ))}
