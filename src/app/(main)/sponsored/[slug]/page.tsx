@@ -47,9 +47,6 @@ const SponsoredPostPage = async ({ params }: Params) => {
         <h1 className="mt-3 font-miller font-semibold text-3xl sm:text-4xl lg:text-5xl leading-tight">
           {post.title}
         </h1>
-        {post.description && (
-          <p className="mt-4 text-lg text-muted-foreground">{post.description}</p>
-        )}
         <div className="mt-5 flex items-center justify-between gap-4 text-sm text-muted-foreground">
           <time dateTime={post.date}>{formatLongDate(post.date)}</time>
           <ShareButtons {...share} size="sm" />
