@@ -13,6 +13,13 @@ export default defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'displayName',
+      title: 'Byline name',
+      type: 'string',
+      description:
+        'The name printed in bylines, e.g. "Kachi Obata" for O. "Kachi" Obata. Leave empty to use Name.',
+    }),
+    defineField({
       name: 'slug',
       title: 'Slug',
       type: 'slug',
@@ -26,7 +33,7 @@ export default defineType({
       title: 'Role',
       type: 'string',
       description:
-        'Shown in bylines as "By [Name], [Role]". Leave empty for collective bylines such as the Editorial Board. Can be overridden per article.',
+        'The board this person writes for, shown in every byline as "By [Name], [Role]". It stays the same across their pieces; masthead titles go in the bio. Leave empty for collective bylines such as the Editorial Board.',
       options: {
         list: AUTHOR_ROLES.map((role) => ({title: role, value: role})),
       },
