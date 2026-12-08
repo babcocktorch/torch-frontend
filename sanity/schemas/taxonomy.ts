@@ -31,17 +31,33 @@ export const MULTIMEDIA_TYPES = [
 
 export type MultimediaType = (typeof MULTIMEDIA_TYPES)[number]["value"];
 
+/**
+ * Byline roles name the board a person writes for, never their rank. The
+ * role belongs to the author; masthead positions go in the bio.
+ */
 export const AUTHOR_ROLES = [
-  "Staff Writer",
+  "Torch Staff Writer",
   "Contributing Writer",
-  "Staff Photographer",
-  "Contributing Photographer",
-  "Editor-in-Chief",
-  "Managing Editor",
-  "News Editor",
-  "Opinions Editor",
-  "Arts Editor",
-  "Multimedia Editor",
-  "Communities Editor",
-  "Copy Editor",
+  "Torch Opinion Writer",
+  "Contributing Opinion Writer",
+  "Photographer",
+  "Contributor",
 ] as const;
+
+/** What the homepage rail can carry, in the order editors choose. */
+export const RAIL_MODULES = [
+  { title: "Opinions", value: "opinions" },
+  { title: "Most Read Articles", value: "mostRead" },
+  { title: "Blog", value: "blog" },
+  { title: "Have an Opinion?", value: "haveAnOpinion" },
+] as const;
+
+export type RailModuleId = (typeof RAIL_MODULES)[number]["value"];
+
+export const PROMO_PLACEMENTS = [
+  { title: "Top of page", value: "top" },
+  { title: "Homepage (top slot on the front page)", value: "homepage" },
+  { title: "In-article", value: "in-article" },
+] as const;
+
+export type PromoPlacement = (typeof PROMO_PLACEMENTS)[number]["value"];
