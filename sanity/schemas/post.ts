@@ -40,6 +40,15 @@ export default defineType({
       validation: (Rule) => Rule.required(),
     }),
     defineField({
+      name: "dek",
+      title: "Dek",
+      type: "string",
+      group: "content",
+      description:
+        'One line under the headline for review credits: director, venue or rating, e.g. "Dir. Tolu Ade — Main Auditorium — 4 Stars". Not a standfirst.',
+      hidden: ({ document }) => !isSection(document, "arts"),
+    }),
+    defineField({
       name: "slug",
       title: "Slug",
       type: "slug",
@@ -89,6 +98,15 @@ export default defineType({
         ),
     }),
     defineField({
+      name: "featureHeader",
+      title: "Feature header",
+      type: "boolean",
+      group: "content",
+      description:
+        "Full-width banner photo, centred headline and a drop cap. Off by default: use it for a designated feature. Photo essays use it unless you switch it off here.",
+      hidden: ({ document }) => isSection(document, "sponsored"),
+    }),
+    defineField({
       name: "headerStyle",
       title: "Header style",
       type: "string",
@@ -123,7 +141,8 @@ export default defineType({
       title: "Sponsor",
       type: "string",
       group: "placement",
-      description: 'Rendered as "Paid Post by [Sponsor]" above the headline.',
+      description:
+        "Who produced the piece: the advertiser's name when they supplied it, the Business Board's name when we produced it. Printed in the accent colour on sponsored cards.",
       hidden: ({ document }) => !isSection(document, "sponsored"),
       validation: (Rule) =>
         Rule.custom((value, context) =>
@@ -137,23 +156,26 @@ export default defineType({
       title: "Sponsor link",
       type: "url",
       group: "placement",
+      description: "A full address, starting https://",
+      placeholder: "https://example.com",
       hidden: ({ document }) => !isSection(document, "sponsored"),
+      validation: (Rule) => Rule.uri({ scheme: ["http", "https"] }),
     }),
     defineField({
       name: "communitySlug",
-      title: "Community slug",
+      title: "Community",
       type: "string",
       group: "placement",
       description:
-        "Optional. The slug of the community this story is about, so it also appears on that community's page.",
-      hidden: ({ document }) => !isSection(document, "communities"),
+        "Optional. The community this piece is about, by the slug in its address: 'bwc' for babcocktorch.com/communities/bwc. The piece then also appears on that community's page, whatever its section.",
+      hidden: ({ document }) => isSection(document, "sponsored"),
     }),
     defineField({
       name: "communityName",
       title: "Community name",
       type: "string",
       group: "placement",
-      hidden: ({ document }) => !isSection(document, "communities"),
+      hidden: ({ document }) => isSection(document, "sponsored"),
     }),
     defineField({
       name: "description",
