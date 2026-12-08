@@ -1,9 +1,10 @@
-import { BASE_URL, IMAGES, PAGES } from "@/lib/constants";
+import { PAGES } from "@/lib/constants";
 import {
   getCommunityBySlug,
   getPostsAboutCommunity,
 } from "@/lib/requests";
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -23,42 +24,20 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const { slug } = await params;
   const { data: community } = await getCommunityBySlug(slug);
+  if (!community) return { title: "Community not found" };
 
-  if (!community) {
-    return {
-      title: "Community Not Found — The Babcock Torch",
-    };
-  }
-
-  const imageUrl = community.logoUrl || BASE_URL + IMAGES.logos.logo.src;
-
-  return {
-    title: `${community.name} — The Babcock Torch`,
-    metadataBase: new URL(BASE_URL),
+  const metadata = pageMetadata({
+    title: community.name,
     description:
       community.description ||
-      `Stay updated with news, events, and announcements from ${community.name}.`,
-    alternates: {
-      canonical: `${BASE_URL}${PAGES.communities}/${slug}`,
-    },
-    openGraph: {
-      images: imageUrl,
-      url: `${BASE_URL}${PAGES.communities}/${slug}`,
-      title: `${community.name} — The Babcock Torch`,
-      description:
-        community.description ||
-        `Stay updated with news, events, and announcements from ${community.name}.`,
-      type: "profile",
-      siteName: "The Babcock Torch",
-    },
-    twitter: {
-      title: `${community.name} — The Babcock Torch`,
-      description:
-        community.description ||
-        `Stay updated with news, events, and announcements from ${community.name}.`,
-      images: imageUrl,
-      card: "summary",
-    },
+      `News, events and announcements from ${community.name} at Babcock University.`,
+    path: PAGES.community(slug),
+  });
+  if (!community.logoUrl) return metadata;
+  return {
+    ...metadata,
+    openGraph: { ...metadata.openGraph, images: community.logoUrl },
+    twitter: { ...metadata.twitter, card: "summary", images: community.logoUrl },
   };
 };
 
