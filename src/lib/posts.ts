@@ -21,11 +21,25 @@ export const SECTION_PAGES: Record<Section, string> = {
   sponsored: PAGES.sponsored,
 };
 
-/** Small-caps label printed above opinion headlines and on cards. */
+/**
+ * An opinion type by its plural tag name: the label above headlines and
+ * on cards (set in caps), and the type page heading (as written).
+ */
 export const OPINION_TYPE_LABELS: Record<OpinionType, string> = {
-  editorial: "Editorial",
-  "op-ed": "Op-Ed",
-  letter: "Letter",
+  editorial: "Editorials",
+  "op-ed": "Op Eds",
+  letter: "Letters",
+};
+
+/** The section's label on cards: "Opinion" rather than the nav's "Opinions". */
+export const SECTION_CARD_LABELS: Record<Section, string> = {
+  news: "News",
+  opinions: "Opinion",
+  arts: "Arts",
+  communities: "Communities",
+  blogs: "Blogs",
+  multimedia: "Multimedia",
+  sponsored: "Sponsored",
 };
 
 export const opinionTypeOf = (post: Pick<PostType, "opinionType">) =>
@@ -49,10 +63,16 @@ export const postUrl = (
   return PAGES.post(post.slug);
 };
 
-/** Arts pieces and photo essays use the centred feature header. */
+/**
+ * The banner header is opt-in per post. Photo essays use it unless it is
+ * switched off, since their template is built around it.
+ */
+export const isPhotoEssay = (post: Pick<PostType, "section" | "multimediaType">) =>
+  post.section === "multimedia" && post.multimediaType === "photo-essay";
+
 export const usesFeatureHeader = (post: PostType) =>
-  post.section === "arts" ||
-  (post.section === "multimedia" && post.multimediaType === "photo-essay");
+  post.featureHeader === true ||
+  (isPhotoEssay(post) && post.featureHeader !== false);
 
 /** "A", "A and B", "A, B and C". */
 export const joinNames = (names: string[]) => {
