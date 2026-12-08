@@ -26,5 +26,12 @@ export default defineType({
       title: 'Description',
       type: 'text',
     }),
+    defineField({
+      name: 'artsBlock',
+      title: 'Block on the Arts page',
+      type: 'boolean',
+      description:
+        'Give this tag its own block on the Arts page. Tick two at most; the rest stay reachable from the sub-navigation.',
+    }),
   ],
 })
