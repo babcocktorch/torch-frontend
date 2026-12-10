@@ -13,6 +13,7 @@ import ArticleEnd from "./article-end";
 import ArticleFooter from "./article-footer";
 import ArticleSidebar from "./article-sidebar";
 import { ArticleByline } from "./byline";
+import ContributorNote from "./contributor-note";
 import ImageCredit from "./image-credit";
 import LettersPrompt from "./letters-prompt";
 import PhotoEssay from "./photo-essay";
@@ -74,6 +75,7 @@ const NewsArticle = ({
             )}
 
             <ArticleByline post={post} />
+            <ContributorNote post={post} />
 
             <div className="flex items-center flex-wrap gap-4 text-muted-foreground text-sm mt-2 mb-8">
               <div className="flex items-center gap-x-2">
