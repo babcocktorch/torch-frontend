@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ArticleFooter from "@/components/editorial/article-footer";
 import { ArticleByline, LongDate } from "@/components/editorial/byline";
+import ContributorNote from "@/components/editorial/contributor-note";
 import ReadTracker from "@/components/general/read-tracker";
 import { PAGES } from "@/lib/constants";
 import { postMetadata, articleJsonLd } from "@/lib/metadata";
@@ -31,6 +32,7 @@ const VideoPage = async ({ params }: Params) => {
         <hr className="my-5" />
         <div className="flex flex-col gap-1 mb-6">
           <ArticleByline post={post} />
+          <ContributorNote post={post} />
           <LongDate date={post.date} />
         </div>
 
