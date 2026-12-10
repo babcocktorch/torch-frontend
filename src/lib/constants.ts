@@ -48,6 +48,7 @@ export const PAGES = {
   opinions: "/opinions",
   opinionType: (type: keyof typeof OPINION_TYPE_PATHS) =>
     `/opinions/${OPINION_TYPE_PATHS[type]}`,
+  opinionsAbout: "/opinions/about",
   arts: "/arts",
   communities: "/communities",
   community: (slug: string) => `/communities/${encodeURIComponent(slug)}`,
@@ -60,7 +61,6 @@ export const PAGES = {
   policy: "/policy",
   top_stories: "/top-stories",
   ask_the_torch_ai: "/ask-the-torch-ai",
-  business: "/business",
   vendors: "/vendors",
   donate: "/donate",
   archive: "/archive",
@@ -76,6 +76,10 @@ export const PAGES = {
   image: (slug: string) => `/image/${slug}`,
   author: (slug: string) => `/author/${slug}`,
 };
+
+/** The Business Board's own site, a separate project. /business redirects there. */
+export const BUSINESS_URL = "https://business.babcocktorch.com";
+export const ADVERTISE_URL = `${BUSINESS_URL}/advertise`;
 
 /**
  * The Paystack Payment Page for donations. Created in the Paystack
