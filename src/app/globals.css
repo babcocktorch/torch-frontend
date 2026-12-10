@@ -217,6 +217,51 @@ input::-webkit-inner-spin-button {
   max-width: 40.5rem;
 }
 
+/*
+ * The rail beside an article stops where the article stops. It is pinned
+ * to the height of the article column; whole items that do not fit wrap
+ * into a second column, which is clipped. A long article gets a long
+ * rail, and no item is ever cut in half.
+ */
+@media (min-width: 1024px) {
+  .article-rail {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    row-gap: 1.5rem;
+    column-gap: 2rem;
+    overflow: hidden;
+  }
+  .article-rail > * {
+    width: 100%;
+    flex-shrink: 0;
+  }
+}
+
+/*
+ * A page that opens on a full-screen image (data-fullscreen-opener) shows
+ * nothing above it on first paint: the large header, the mobile spacer
+ * and the top ad slot (data-chrome="bar") are removed, and the fixed small
+ * header (data-chrome="small") waits above the screen until the header
+ * sets data-past-opener on <html> as the reader scrolls past the image.
+ * Pure CSS on server-rendered markers, so there is no flash on load.
+ */
+body:has([data-fullscreen-opener]) [data-chrome="bar"] {
+  display: none !important;
+}
+html:not([data-past-opener]) body:has([data-fullscreen-opener]) [data-chrome="small"] {
+  transform: translateY(-100%);
+}
+
+/* Standfirsts on cards and lists: 14.5px on an 18px line. */
+.standfirst {
+  font-size: 14.5px;
+  line-height: 18px;
+}
+
 /* Drop cap on the opening paragraph of feature and photo essay bodies. */
 .drop-cap > p:first-of-type::first-letter {
   float: left;
