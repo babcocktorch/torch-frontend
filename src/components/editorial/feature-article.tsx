@@ -7,77 +7,76 @@ import { cn } from "@/lib/utils";
 import ArticleBody from "./article-body";
 import ArticleFooter from "./article-footer";
 import { ArticleByline, LongDate } from "./byline";
+import ContributorNote from "./contributor-note";
 import ImageCredit from "./image-credit";
-import Immersive from "./immersive";
 import PhotoEssay from "./photo-essay";
 import ArticleEnd from "./article-end";
 import SeeMoreOn from "./see-more-on";
 import { isPhotoEssay as photoEssay } from "@/lib/posts";
 
-/**
- * Overlay header for photo essays: the photograph fills the screen with
- * the headline, byline and date over its lower-left corner. The nav bar
- * stays away until the reader scrolls.
- */
-const OverlayHeader = ({ post }: { post: PostType }) => (
-  <header>
-    <Immersive />
-    <div className="relative w-full h-svh min-h-[28rem] bg-black">
-      {post.mainImage?.asset && (
-        <SanityImage
-          src={urlFor(post.mainImage).width(2400).quality(90).fit("max").auto("format").url()}
-          alt={post.mainImage.alt || post.mainImage.caption || post.title}
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
-      )}
-      {/* Legibility fallback for frames that are not dark in the corner. */}
-      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
-      <div className="absolute left-0 bottom-0 p-6 sm:p-10 lg:p-16 max-w-4xl text-white flex flex-col gap-3">
-        <h1 className="font-miller font-semibold text-4xl sm:text-6xl leading-[1.05]">
-          {post.title}
-        </h1>
-        <ArticleByline post={post} className="text-white [&_a]:text-white" />
-        <LongDate date={post.date} className="text-white/90" />
-      </div>
-    </div>
-    <ImageCredit image={post.mainImage} align="center" className="px-6" />
-  </header>
-);
+const openerSrc = (post: PostType) =>
+  urlFor(post.mainImage!).width(2400).quality(90).fit("max").auto("format").url();
 
 /**
- * Feature header, for photo essays and designated features: banner photo,
- * centred credit, centred headline (and dek), then a left-aligned byline
- * and date with sharing at the right.
+ * The full-screen opening image: the whole first screen, nothing above
+ * it. The data-fullscreen-opener marker is server-rendered, so CSS in
+ * globals.css hides the site header, navigation and top ad slot from the
+ * first paint, with no flash; the header slides in once the reader
+ * scrolls past the image (see header.tsx).
+ *
+ * The title goes over the image's lower-left corner ("overlay") or
+ * directly beneath it, per post.
  */
-const StandardHeader = ({
+const FullScreenOpener = ({
   post,
   share,
+  overlay,
 }: {
   post: PostType;
   share: SharePostProps;
+  overlay: boolean;
 }) => (
   <header>
-    {post.mainImage?.asset && (
-      <figure>
-        <div className="relative w-full aspect-[16/9] md:aspect-[21/9] max-h-[75vh] overflow-hidden bg-muted">
-          <SanityImage
-            src={urlFor(post.mainImage).width(2400).quality(90).fit("max").auto("format").url()}
-            alt={post.mainImage.alt || post.mainImage.caption || post.title}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-          />
+    <div data-fullscreen-opener className="relative w-full h-svh bg-black">
+      <SanityImage
+        src={openerSrc(post)}
+        alt={post.mainImage?.alt || post.mainImage?.caption || post.title}
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover"
+      />
+      {overlay && (
+        <>
+          {/* Legibility fallback for frames that are not dark in the corner. */}
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
+          <div className="absolute left-0 bottom-0 p-6 sm:p-10 lg:p-16 max-w-4xl text-white flex flex-col gap-3">
+            <h1 className="font-miller font-semibold text-4xl sm:text-6xl leading-[1.05]">
+              {post.title}
+            </h1>
+            <ArticleByline post={post} className="text-white [&_a]:text-white" />
+            <LongDate date={post.date} className="text-white/90" />
+          </div>
+        </>
+      )}
+    </div>
+    <ImageCredit image={post.mainImage} align="center" className="px-6" />
+    {overlay ? (
+      <div className="article-measure mx-auto px-6 mt-8 flex items-start gap-4">
+        <ContributorNote post={post} className="mt-0" />
+        <div className="ml-auto">
+          <ShareButtons {...share} size="sm" />
         </div>
-        <figcaption className="px-6">
-          <ImageCredit image={post.mainImage} align="center" />
-        </figcaption>
-      </figure>
+      </div>
+    ) : (
+      <TitleBlock post={post} share={share} />
     )}
+  </header>
+);
 
+/** Centred headline and dek, then the byline and date with sharing at the right. */
+const TitleBlock = ({ post, share }: { post: PostType; share: SharePostProps }) => (
+  <>
     <div className="max-w-4xl mx-auto px-6 text-center mt-10">
       <h1 className="text-masthead font-miller font-semibold text-4xl sm:text-5xl lg:text-6xl leading-[1.1]">
         {post.title}
@@ -88,20 +87,20 @@ const StandardHeader = ({
         </p>
       )}
     </div>
-
     <div className="article-measure mx-auto px-6 mt-10 text-base lg:text-lg">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <ArticleByline post={post} />
+          <ContributorNote post={post} />
           <LongDate date={post.date} />
         </div>
         <ShareButtons {...share} size="sm" />
       </div>
     </div>
-  </header>
+  </>
 );
 
-/** Photo essays and any post with the feature header switched on. */
+/** Multimedia posts with the full-screen opening image: photo essays unless switched off. */
 const FeatureArticle = ({
   post,
   share,
@@ -110,21 +109,18 @@ const FeatureArticle = ({
   share: SharePostProps;
 }) => {
   const isPhotoEssay = photoEssay(post);
-  const overlay = isPhotoEssay && post.headerStyle === "overlay";
+  // Without a main image there is nothing to open on: plain title header.
+  const opener = !!post.mainImage?.asset;
 
   return (
-    <main className={cn("w-full mb-12", !overlay && "mt-0 lg:mt-6")}>
+    <main className={cn("w-full mb-12", !opener && "mt-6")}>
       <article>
-        {overlay ? (
-          <OverlayHeader post={post} />
+        {opener ? (
+          <FullScreenOpener post={post} share={share} overlay={post.headerStyle === "overlay"} />
         ) : (
-          <StandardHeader post={post} share={share} />
-        )}
-
-        {overlay && (
-          <div className="article-measure mx-auto px-6 mt-8 flex justify-end">
-            <ShareButtons {...share} size="sm" />
-          </div>
+          <header>
+            <TitleBlock post={post} share={share} />
+          </header>
         )}
 
         {isPhotoEssay ? (
