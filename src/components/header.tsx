@@ -3,7 +3,6 @@
 import { app_theme } from "@/lib/atoms";
 import { IMAGES, PAGES, NAV_BAR } from "@/lib/constants";
 import { useAtomValue } from "jotai";
-import { immersive_header } from "@/lib/atoms";
 import Image from "next/image";
 import ThemeToggle from "./general/theme-toggle";
 import Sidebar from "./general/sidebar";
@@ -22,8 +21,9 @@ const MOBILE_NAV_ITEMS = 5;
 
 const Header = () => {
   const theme = useAtomValue(app_theme);
-  const immersive = useAtomValue(immersive_header);
-  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+  // Set while the page opens on a full-screen image (feature-article.tsx).
+  const [opener, setOpener] = useState(false);
+  const [pastOpener, setPastOpener] = useState(false);
 
   const pathname = usePathname();
   const isActive = (href: string) =>
@@ -88,25 +88,41 @@ const Header = () => {
     };
   }, []);
 
-  // Overlay photo essays keep the nav away until the reader starts scrolling.
+  // A full-screen opening image keeps the header away until the reader
+  // scrolls past it. CSS does the hiding from first paint; this only marks
+  // <html> once the image is passed, so the header slides in.
   useEffect(() => {
-    if (!immersive) return;
+    const root = document.documentElement;
+    const image = document.querySelector<HTMLElement>("[data-fullscreen-opener]");
+    setOpener(!!image);
+    if (!image) {
+      root.removeAttribute("data-past-opener");
+      return;
+    }
 
-    const onScroll = () => setScrolledPastHero(window.scrollY > 40);
+    const onScroll = () => {
+      const past = image.getBoundingClientRect().bottom <= 80;
+      setPastOpener(past);
+      root.toggleAttribute("data-past-opener", past);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [immersive]);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      root.removeAttribute("data-past-opener");
+    };
+  }, [pathname]);
 
   // Show small header when large header is off screen OR on small screens
-  const showSmallHeader = immersive
-    ? scrolledPastHero
+  const showSmallHeader = opener
+    ? pastOpener
     : !isLargeHeaderVisible || !isLargeScreen;
 
   return (
     <>
       {/* Small Header - slides down from top when needed */}
       <header
+        data-chrome="small"
         className={cn(
           "fixed top-0 z-50 w-full dark:bg-black bg-white border flex flex-col transition-transform duration-300",
           showSmallHeader ? "translate-y-0" : "-translate-y-full",
@@ -170,10 +186,8 @@ const Header = () => {
       {/* Large Header - main header section */}
       <div
         ref={largeHeaderRef}
-        className={cn(
-          "w-full dark:bg-black bg-white border-b hidden",
-          !immersive && "lg:block",
-        )}
+        data-chrome="bar"
+        className="w-full dark:bg-black bg-white border-b hidden lg:block"
       >
         {/* Top section with date, logo, and buttons */}
         <div className="w-full max-w-7xl mx-auto px-6 pt-6 pb-4">
@@ -314,7 +328,7 @@ const Header = () => {
       </div>
 
       {/* Spacer to push content down below the fixed small header on mobile/tablet */}
-      {!immersive && <div className="h-22.5 sm:h-30 lg:hidden" />}
+      <div data-chrome="bar" className="h-22.5 sm:h-30 lg:hidden" />
     </>
   );
 };
