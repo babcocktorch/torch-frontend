@@ -61,7 +61,14 @@ export type PostType = {
   /** Last edit in the studio; the sitemap's lastmod and dateModified. */
   updatedAt?: string;
   isPublished: boolean;
-  featured: boolean;
+  /** In the featured column beside articles. */
+  featuredColumn: boolean;
+  /** The lead opinion on the Opinions page. */
+  featuredOpinion: boolean;
+  /** Kept off the homepage by one of its tags. */
+  offHomepage?: boolean;
+  /** One to three sentences identifying an outside writer, under the byline. */
+  contributorNote?: PortableTextBlock[] | null;
   section: Section;
   opinionType?: OpinionType;
   multimediaType?: MultimediaType;
