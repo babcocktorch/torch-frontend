@@ -3,7 +3,7 @@ import SanityImage from "@/components/general/sanity-image";
 import ArticleBody from "@/components/editorial/article-body";
 import ImageCredit from "@/components/editorial/image-credit";
 import { ShareButtons } from "@/components/general/share-post";
-import { PAGES } from "@/lib/constants";
+import { PAGES, ADVERTISE_URL } from "@/lib/constants";
 import { postMetadata, articleJsonLd } from "@/lib/metadata";
 import { loadPostFor, shareFor } from "@/lib/post-page";
 import { formatLongDate } from "@/lib/posts";
@@ -80,7 +80,7 @@ const SponsoredPostPage = async ({ params }: Params) => {
           This content was paid for by {post.sponsor} and produced for them.
           The Babcock Torch&apos;s news and opinion teams were not involved in
           its production.{" "}
-          <a href={PAGES.business} className="text-red-600 hover:underline">
+          <a href={ADVERTISE_URL} className="text-red-600 hover:underline">
             Advertise with The Torch
           </a>
           .
