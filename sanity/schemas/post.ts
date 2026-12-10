@@ -1,4 +1,5 @@
-import { defineArrayMember, defineField, defineType } from "sanity";
+import { defineArrayMember, defineField, defineType, type SlugValidationContext } from "sanity";
+import CommunitySelect from "../components/community-select";
 import category from "./category";
 import { imageCreditFields } from "./objects";
 import {
@@ -19,6 +20,39 @@ const isSection = (document: unknown, section: string) =>
 const isMultimedia = (document: unknown, type: string) =>
   isSection(document, "multimedia") &&
   (document as PostDoc | undefined)?.multimediaType === type;
+
+/** Whether the post opens on the full-screen image (Multimedia only). */
+const opensFullScreen = (document: unknown) => {
+  const doc = document as (PostDoc & { featureHeader?: boolean }) | undefined;
+  return (
+    isSection(document, "multimedia") &&
+    (doc?.featureHeader === true ||
+      (doc?.multimediaType === "photo-essay" && doc?.featureHeader !== false))
+  );
+};
+
+const API_VERSION = "2024-01-01";
+
+/** The published and draft ids of a document, whichever it is given. */
+const idsOf = (id: string) => {
+  const published = id.replace(/^drafts\./, "");
+  return [published, `drafts.${published}`];
+};
+
+/**
+ * Warns when another post, current or from before the migration, already
+ * uses this slug: two posts on one address means one cannot be reached.
+ */
+const slugInUse = async (slug: string | undefined, context: SlugValidationContext) => {
+  if (!slug || !context.document?._id) return true;
+  const count = await context
+    .getClient({ apiVersion: API_VERSION })
+    .fetch<number>(
+      `count(*[_type in ["Post", "post"] && slug.current == $slug && !(_id in $ids)])`,
+      { slug, ids: idsOf(context.document._id) },
+    );
+  return count === 0 ? true : "Another post already uses this slug. Change one of them.";
+};
 
 export default defineType({
   name: "Post",
@@ -45,7 +79,7 @@ export default defineType({
       type: "string",
       group: "content",
       description:
-        'One line under the headline for review credits: director, venue or rating, e.g. "Dir. Tolu Ade — Main Auditorium — 4 Stars". Not a standfirst.',
+        "Review credits only — director, venue, or rating. Leave blank unless the piece is a review of a work with real credits.",
       hidden: ({ document }) => !isSection(document, "arts"),
     }),
     defineField({
@@ -55,7 +89,10 @@ export default defineType({
       group: "content",
       description: "Add a slug to your post or generate it from the title",
       options: { source: "title" },
-      validation: (rule) => rule.required(),
+      validation: (rule) => [
+        rule.required(),
+        rule.custom((value, context) => slugInUse(value?.current, context as SlugValidationContext)).warning(),
+      ],
     }),
     defineField({
       name: "section",
@@ -91,37 +128,43 @@ export default defineType({
       options: { list: [...MULTIMEDIA_TYPES], layout: "radio" },
       hidden: ({ document }) => !isSection(document, "multimedia"),
       validation: (Rule) =>
-        Rule.custom((value, context) =>
-          isSection(context.document, "multimedia") && !value
-            ? "Multimedia posts need a type."
-            : true,
-        ),
+        Rule.custom((value, context) => {
+          const multimedia = isSection(context.document, "multimedia");
+          if (multimedia && !value) return "Multimedia posts need a type.";
+          // The field hides outside Multimedia but keeps its value; a leftover
+          // one is ignored by the site, and cleared here so it cannot linger.
+          if (!multimedia && value)
+            return "Only Multimedia posts have a type. Switch the section to Multimedia, or clear this in the Multimedia section first.";
+          return true;
+        }),
     }),
     defineField({
+      // Stored as featureHeader; renamed for editors so it is not confused
+      // with "Add to featured column".
       name: "featureHeader",
-      title: "Feature header",
+      title: "Full-screen opening image",
       type: "boolean",
       group: "content",
       description:
-        "Full-width banner photo, centred headline and a drop cap. Off by default: use it for a designated feature. Photo essays use it unless you switch it off here.",
-      hidden: ({ document }) => isSection(document, "sponsored"),
+        "The main image fills the whole first screen, with nothing above it; the site header slides in as the reader scrolls past. For photo essays, which use it unless you switch it off here.",
+      hidden: ({ document }) => !isSection(document, "multimedia"),
     }),
     defineField({
       name: "headerStyle",
-      title: "Header style",
+      title: "Title placement",
       type: "string",
       group: "content",
       description:
-        "Overlay: full-screen photo with the headline over its lower-left corner; suits a dark lower-left and a short headline. Standard: banner photo with the headline centred beneath it.",
+        "Over the image: title, byline and date over its lower-left corner; suits a dark lower-left and a short title. Beneath the image: the image alone fills the screen, the title follows it.",
       options: {
         list: [
-          { title: "Standard", value: "standard" },
-          { title: "Overlay", value: "overlay" },
+          { title: "Beneath the image", value: "standard" },
+          { title: "Over the image", value: "overlay" },
         ],
         layout: "radio",
       },
       initialValue: "standard",
-      hidden: ({ document }) => !isMultimedia(document, "photo-essay"),
+      hidden: ({ document }) => !opensFullScreen(document),
     }),
     defineField({
       name: "videoUrl",
@@ -167,15 +210,17 @@ export default defineType({
       type: "string",
       group: "placement",
       description:
-        "Optional. The community this piece is about, by the slug in its address: 'bwc' for babcocktorch.com/communities/bwc. The piece then also appears on that community's page, whatever its section.",
+        "Optional. The community this piece is about; it then also appears on that community's page, whatever its section. Communities are added in the admin panel.",
+      components: { input: CommunitySelect },
       hidden: ({ document }) => isSection(document, "sponsored"),
     }),
     defineField({
+      // Superseded by the dropdown above, which names the community itself.
       name: "communityName",
-      title: "Community name",
+      title: "Community name (legacy)",
       type: "string",
-      group: "placement",
-      hidden: ({ document }) => isSection(document, "sponsored"),
+      hidden: true,
+      readOnly: true,
     }),
     defineField({
       name: "description",
@@ -205,11 +250,43 @@ export default defineType({
       fields: imageCreditFields,
     }),
     defineField({
-      name: "featured",
-      title: "Feature post",
+      name: "featuredColumn",
+      title: "Add to featured column",
       type: "boolean",
       group: "placement",
-      description: "Add this post to the Featured list beside articles",
+      description: "Adds this post to the featured column beside articles.",
+      hidden: ({ document }) => isSection(document, "sponsored"),
+    }),
+    defineField({
+      name: "featuredOpinion",
+      title: "Feature on the Opinions page",
+      type: "boolean",
+      group: "placement",
+      description:
+        "Makes this the lead opinion at the top of the Opinions page. One at a time: untick it on the previous one.",
+      hidden: ({ document }) => !isSection(document, "opinions"),
+      validation: (Rule) =>
+        Rule.custom(async (value, context) => {
+          if (value !== true || !context.document?._id) return true;
+          const others = await context
+            .getClient({ apiVersion: API_VERSION })
+            .fetch<string[]>(
+              `*[_type == "Post" && featuredOpinion == true && !(_id in path("drafts.**")) && !(_id in $ids)].title`,
+              { ids: idsOf(context.document._id) },
+            );
+          return others.length === 0
+            ? true
+            : `"${others[0]}" is already the lead opinion. Untick it there so only one leads.`;
+        }).warning(),
+    }),
+    defineField({
+      name: "showOnHomepageAnyway",
+      title: "Show on homepage anyway",
+      type: "boolean",
+      group: "placement",
+      description:
+        'For a post whose tag is marked "Keep off the homepage": shows this one there regardless, e.g. the opener or wrap-up of a run of coverage.',
+      hidden: ({ document }) => isSection(document, "sponsored"),
     }),
     defineField({
       name: "categories",
@@ -251,6 +328,44 @@ export default defineType({
           }
           return true;
         }),
+    }),
+    defineField({
+      name: "contributorNote",
+      title: "Contributor note",
+      type: "array",
+      group: "people",
+      description:
+        'For writers from outside The Torch: one to three sentences identifying them, shown in italics under the byline, e.g. "Lauren Chua is the president of United Electrical Local 256." Leave blank for staff pieces.',
+      of: [
+        defineArrayMember({
+          type: "block",
+          styles: [{ title: "Normal", value: "normal" }],
+          lists: [],
+          marks: {
+            decorators: [{ title: "Emphasis", value: "em" }],
+            annotations: [
+              {
+                name: "link",
+                type: "object",
+                title: "Link",
+                fields: [{ name: "href", type: "url", title: "URL" }],
+              },
+            ],
+          },
+        }),
+      ],
+      validation: (Rule) => [
+        Rule.max(1).error("Keep the note to a single paragraph."),
+        Rule.custom((value) => {
+          const text = (value as { children?: { text?: string }[] }[] | undefined)
+            ?.flatMap((block) => block.children?.map((c) => c.text ?? "") ?? [])
+            .join("")
+            .trim();
+          if (!text) return true;
+          const sentences = text.split(/[.!?]+(\s|$)/).filter((s) => s.trim().length > 0).length;
+          return sentences > 3 ? "One to three sentences." : true;
+        }).warning(),
+      ],
     }),
     defineField({
       name: "authorRoles",
