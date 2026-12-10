@@ -81,7 +81,7 @@ export const FeedItem = ({
         </h3>
         <CardByline post={post} />
         {standfirst && post.description && (
-          <p className="text-sm lg:text-base text-muted-foreground leading-relaxed line-clamp-3">
+          <p className="standfirst text-muted-foreground line-clamp-3">
             {post.description}
           </p>
         )}
@@ -225,6 +225,7 @@ const SectionPage = ({
   action,
   intro,
   rail,
+  grid = "rail",
   children,
 }: {
   title: string;
@@ -232,6 +233,11 @@ const SectionPage = ({
   action?: React.ReactNode;
   intro?: React.ReactNode;
   rail?: React.ReactNode;
+  /**
+   * "rail": main column and a 20rem rail. "tenths": a ten-column grid,
+   * main across seven and a sticky rail across three (Arts).
+   */
+  grid?: "rail" | "tenths";
   children: React.ReactNode;
 }) => (
   <main className="w-full mb-12">
@@ -239,7 +245,14 @@ const SectionPage = ({
     <SectionBanner title={title} action={action} />
     <div className="px-6 max-w-7xl mx-auto">
       {intro && <div className="mb-8 max-w-2xl text-muted-foreground">{intro}</div>}
-      {rail ? (
+      {rail && grid === "tenths" ? (
+        <div className="grid grid-cols-1 lg:grid-cols-10 gap-10 lg:gap-4">
+          <div className="min-w-0 lg:col-span-7">{children}</div>
+          <aside className="lg:col-span-3 lg:pl-4">
+            <div className="flex flex-col gap-10 lg:sticky lg:top-36">{rail}</div>
+          </aside>
+        </div>
+      ) : rail ? (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-10">
           <div className="min-w-0">{children}</div>
           <aside className="flex flex-col gap-10 lg:border-l lg:pl-6">{rail}</aside>
