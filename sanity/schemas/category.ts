@@ -27,6 +27,13 @@ export default defineType({
       type: 'text',
     }),
     defineField({
+      name: 'keepOffHomepage',
+      title: 'Keep off the homepage',
+      type: 'boolean',
+      description:
+        'For a run of event coverage. Every post with this tag stays out of the homepage feed and its blocks, but stays live at its own address, on this tag page, in search and in the sitemap. Tick "Show on homepage anyway" on a post to let that one through.',
+    }),
+    defineField({
       name: 'artsBlock',
       title: 'Block on the Arts page',
       type: 'boolean',
