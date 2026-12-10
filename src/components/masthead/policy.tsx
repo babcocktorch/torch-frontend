@@ -18,6 +18,7 @@ export default function Policy({ markdown }: { markdown: string }) {
             else if (text.includes("ETHICS")) id = "ethics";
             else if (text.includes("LICENSING")) id = "licensing";
             else if (text.includes("LEGAL")) id = "legal";
+            else if (text.includes("PRIVACY")) id = "privacy";
 
             return (
               <h2
