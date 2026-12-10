@@ -2,23 +2,27 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * Block header used across the site: the block name in caps over a rule.
- * Paired with VIEW ALL, the name sits left and VIEW ALL right. Alone (Most
- * Read, Editors' Choice), the name is centred so it leaves no dead space.
+ * The header row of every block: the name in small letter-spaced caps on
+ * the left, VIEW ALL › on the right on the same baseline, a rule under the
+ * whole row. Without a link (Most Read, Sponsored Content) the name is
+ * centred; `ruled` adds a rule above as well.
  */
 const SectionHeading = ({
   title,
   href,
+  ruled = false,
   className,
 }: {
   title: string;
   href?: string;
+  ruled?: boolean;
   className?: string;
 }) => (
   <div
     className={cn(
-      "flex items-end gap-4 border-b-2 border-foreground pb-1.5 mb-4",
+      "flex items-baseline gap-4 border-b-2 border-foreground pb-1.5 mb-4",
       href ? "justify-between" : "justify-center text-center",
+      ruled && "border-t pt-2",
       className,
     )}
   >
@@ -34,9 +38,10 @@ const SectionHeading = ({
     {href && (
       <Link
         href={href}
+        aria-label={`View all ${title}`}
         className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground hover:text-gold transition-colors whitespace-nowrap"
       >
-        View all &gt;
+        View all ›
       </Link>
     )}
   </div>
