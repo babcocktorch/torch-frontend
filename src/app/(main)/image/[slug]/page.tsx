@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ArticleFooter from "@/components/editorial/article-footer";
 import { ArticleByline, LongDate } from "@/components/editorial/byline";
+import ContributorNote from "@/components/editorial/contributor-note";
 import ImageCredit from "@/components/editorial/image-credit";
 import ReadTracker from "@/components/general/read-tracker";
 import { PAGES } from "@/lib/constants";
@@ -30,6 +31,7 @@ const ImagePage = async ({ params }: Params) => {
         </h1>
         <div className="flex flex-col gap-1 mt-4 mb-6">
           <ArticleByline post={post} />
+          <ContributorNote post={post} />
           <LongDate date={post.date} />
         </div>
 
