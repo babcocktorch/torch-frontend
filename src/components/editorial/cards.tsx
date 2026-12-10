@@ -90,7 +90,7 @@ export const Card = ({
     </h3>
     <CardByline post={post} />
     {standfirst && post.description && (
-      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-4">
+      <p className="standfirst text-muted-foreground line-clamp-4">
         {post.description}
       </p>
     )}
