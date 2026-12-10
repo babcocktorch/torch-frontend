@@ -14,11 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  NAV_BAR,
-  NAV_MENU_SECTIONS,
-  PAGES,
-} from "@/lib/constants";
+import { NAV_BAR, NAV_MENU_SECTIONS, PAGES, ADVERTISE_URL } from "@/lib/constants";
 import IdeaSubmission from "./idea-submission";
 
 const itemClass =
@@ -96,7 +92,7 @@ const Sidebar = () => {
             trigger={<Button className={itemClass}>Submit a Story</Button>}
           />
           <Button asChild className={itemClass}>
-            <a href={PAGES.business}>Advertise</a>
+            <a href={ADVERTISE_URL}>Advertise</a>
           </Button>
           <Button asChild className={itemClass}>
             <Link href={PAGES.archive} onClick={close}>
