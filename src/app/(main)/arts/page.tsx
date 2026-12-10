@@ -11,7 +11,7 @@ import { MostRead } from "@/components/home/rail";
 import { LeadStory } from "@/components/home/stories";
 import { PAGES } from "@/lib/constants";
 import { pageMetadata } from "@/lib/metadata";
-import { getArtsBlockTags, getMostRead, getSectionPosts } from "@/lib/requests";
+import { getArtsBlockTags, getMostRead, getSectionPosts, getTagSlugs } from "@/lib/requests";
 import type { PostType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -35,9 +35,11 @@ const hasTag = (post: PostType, slug: string) =>
   post.categories?.some((c) => c.slug === slug) ?? false;
 
 /**
- * Lead, a headless row of three continuing the lead group, a block of
- * three for each tag ticked in the studio, a list of eight with
- * thumbnails, then SEE ALL. Most Read runs alongside.
+ * The Arts page on a ten-column grid: main across seven, a sticky rail of
+ * Most Read cards across three. In the main column: the lead at full
+ * width, a block of three for each tag ticked "Block on the Arts page"
+ * (two at most), a list with thumbnails on the left, then SEE ALL. Every
+ * photograph is 3:2.
  */
 const ArtsPage = async ({
   searchParams,
@@ -48,10 +50,11 @@ const ArtsPage = async ({
   const { tag } = await searchParams;
   if (tag && DISCIPLINES.some((d) => d.slug === tag)) redirect(PAGES.tag(tag));
 
-  const [posts, blockTags, mostRead] = await Promise.all([
+  const [posts, blockTags, mostRead, tagSlugs] = await Promise.all([
     getSectionPosts("arts"),
     getArtsBlockTags(),
     getMostRead(),
+    getTagSlugs(),
   ]);
 
   const [lead, ...rest] = posts;
@@ -62,8 +65,7 @@ const ArtsPage = async ({
     return picked;
   };
 
-  const row = take(rest, 3);
-  const blocks = blockTags.map((t) => ({
+  const blocks = blockTags.slice(0, 2).map((t) => ({
     ...t,
     posts: take(rest.filter((p) => hasTag(p, t.slug)), 3),
   }));
@@ -74,18 +76,14 @@ const ArtsPage = async ({
       title="Arts"
       action={<PitchButton label="Pitch a Review" />}
       subNav={DISCIPLINES.map((d) => ({ label: d.label, href: PAGES.tag(d.slug) }))}
-      rail={<MostRead posts={mostRead} />}
+      rail={<MostRead posts={mostRead} cards />}
+      grid="tenths"
     >
       {!lead ? (
         <Empty />
       ) : (
         <div className="flex flex-col gap-10">
           <LeadStory post={lead} priority />
-          {row.length > 0 && (
-            <div className="border-t border-border pt-8">
-              <CardGrid posts={row} />
-            </div>
-          )}
           {blocks.map(
             (block) =>
               block.posts.length > 0 && (
@@ -102,7 +100,8 @@ const ArtsPage = async ({
               ))}
             </div>
           )}
-          {posts.length > 1 && <SeeAll href={PAGES.tag("arts")} />}
+          {/* The full archive is the "arts" tag page, once that tag exists. */}
+          {posts.length > 1 && tagSlugs.includes("arts") && <SeeAll href={PAGES.tag("arts")} />}
         </div>
       )}
     </SectionPage>
