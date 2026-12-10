@@ -64,7 +64,15 @@ const POST_FIELDS = `
   date,
   "updatedAt": _updatedAt,
   isPublished,
-  featured,
+  // Two flags that used to be one "featured" box. Posts not yet migrated
+  // fall back to it: an opinion's box meant the Opinions lead, any other
+  // post's meant the featured column.
+  "featuredColumn": coalesce(featuredColumn, featured == true && ${SECTION_EXPR} != "opinions"),
+  "featuredOpinion": coalesce(featuredOpinion, featured == true && ${SECTION_EXPR} == "opinions"),
+  // A tag marked "Keep off the homepage" drops the post from it, unless
+  // the post says "Show on homepage anyway".
+  "offHomepage": showOnHomepageAnyway != true && count(categories[@->keepOffHomepage == true]) > 0,
+  contributorNote,
   "section": ${SECTION_EXPR},
   "opinionType": coalesce(opinionType, select(articleType == "Opinion" => "op-ed")),
   multimediaType,
@@ -215,24 +223,35 @@ const getRailOrder = async (): Promise<RailModuleId[]> => {
 const getLatestSponsored = async (limit = 6) =>
   (await fetchPublicPosts(`${SECTION_EXPR} == "sponsored"`)).posts.slice(0, limit);
 
-/** Everything the homepage needs: sections, sponsored, rail and Most Read. */
+/**
+ * Everything the homepage needs: sections, sponsored, rail, Most Read and
+ * the promos for the slots between rows. Posts kept off the homepage by
+ * their tag are left out of every block here; they stay live everywhere
+ * else. Most Read is a measurement, so it counts them.
+ */
 export const getHomepage = async () => {
-  const [{ posts, info }, sponsored, rail] = await Promise.all([
+  const [{ posts, info }, sponsored, rail, promos] = await Promise.all([
     fetchPublicPosts(NOT_SPONSORED),
     getLatestSponsored(),
     getRailOrder(),
+    getPromos("homepage"),
   ]);
-  const inSection = (section: Section) =>
-    posts.filter((post) => post.section === section);
+  const feed = posts.filter((post) => !post.offHomepage);
+  const inSection = (section: Section) => feed.filter((post) => post.section === section);
 
   return {
     news: inSection("news"),
     opinions: inSection("opinions"),
     arts: inSection("arts"),
     blogs: inSection("blogs"),
-    sponsored,
+    // No Sports section yet: the block reads the "sports" tag and stays
+    // hidden until something carries it.
+    sports: feed.filter((post) => post.categories?.some((c) => c.slug === "sports")),
+    sponsored: sponsored.filter((post) => !post.offHomepage),
     rail,
     mostRead: mostRead(posts, info),
+    // The first homepage promo runs in the top slot; the rest go between rows.
+    promos: promos.slice(1),
   };
 };
 
@@ -251,7 +270,7 @@ export const getArticleEnd = async (post: Pick<PostType, "slug" | "section">) =>
   return {
     more: posts
       .filter((p) => p.section === post.section && p.slug !== post.slug)
-      .slice(0, 5),
+      .slice(0, 6),
     mostRead: mostRead(posts, info),
   };
 };
@@ -287,8 +306,8 @@ export const getOpinionsPage = async () => {
 
   return {
     opinions,
-    // The studio's "Feature post" box marks the featured opinion.
-    featured: opinions.find((o) => o.featured) ?? opinions[0] ?? null,
+    // "Feature on the Opinions page" picks the lead; otherwise the newest.
+    featured: opinions.find((o) => o.featuredOpinion) ?? opinions[0] ?? null,
     editorsChoice,
     authors: getOpinionAuthors(opinions),
   };
@@ -302,7 +321,7 @@ export const getOpinionsByType = async (type: OpinionType) => {
 /** Featured posts for the article sidebar. Never includes sponsored work. */
 export const getFeaturedPosts = async (excludeSlug: string) => {
   const { posts } = await fetchPublicPosts(
-    `featured == true && slug.current != $excludeSlug && ${NOT_SPONSORED}`,
+    `coalesce(featuredColumn, featured == true && ${SECTION_EXPR} != "opinions") == true && slug.current != $excludeSlug && ${NOT_SPONSORED}`,
     { excludeSlug },
   );
   return posts;
@@ -396,6 +415,16 @@ export const getAuthorMedia = async (authorId: string) => {
 };
 
 /** The tags given their own block on the Arts page, two at most. */
+/** Every tag slug in the studio, for links that should appear only once their tag exists. */
+export const getTagSlugs = async () =>
+  sanityClient
+    .fetch<string[]>(
+      groq`*[_type == "Category" && defined(slug.current)].slug.current`,
+      {},
+      { next: { revalidate: 300 } },
+    )
+    .catch(() => [] as string[]);
+
 export const getArtsBlockTags = async () =>
   (
     await sanityClient
@@ -413,17 +442,21 @@ export type Promo = {
   image: { asset?: { _ref: string } };
 };
 
-export const getPromo = async (placement: PromoPlacement) =>
+/** Running promos for a placement, most recently edited first. */
+export const getPromos = async (placement: PromoPlacement) =>
   sanityClient
-    .fetch<Promo | null>(
+    .fetch<Promo[]>(
       groq`*[_type == "promo" && active == true && placement == $placement
         && (!defined(startDate) || startDate <= now())
         && (!defined(endDate) || endDate >= now())
-      ] | order(_updatedAt desc)[0]{ name, alt, url, image }`,
+      ] | order(_updatedAt desc){ name, alt, url, image }`,
       { placement },
       { next: { revalidate: 300 } },
     )
-    .catch(() => null);
+    .catch(() => [] as Promo[]);
+
+export const getPromo = async (placement: PromoPlacement) =>
+  (await getPromos(placement))[0] ?? null;
 
 // ============================================
 // Archive
