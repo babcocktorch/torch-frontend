@@ -6,6 +6,7 @@ import OpinionSubmission from "@/components/general/opinion-submission";
 import EditorsChoice from "@/components/opinions/editors-choice";
 import Opinionists from "@/components/opinions/opinionists";
 import { IMAGES, PAGES } from "@/lib/constants";
+import { opinionNav } from "@/lib/opinions";
 import { OPINION_TYPE_LABELS, opinionTypeOf } from "@/lib/posts";
 import type { OpinionAuthor, PostType } from "@/lib/types";
 import { FeaturedOpinion, OpinionGrid, OpinionTypeBlock } from "./opinion-card";
@@ -17,9 +18,6 @@ export const OPINION_TABS = [
 ] as const;
 
 export type OpinionTab = (typeof OPINION_TABS)[number]["id"];
-
-const tabHref = (tab: OpinionTab) =>
-  tab === "home" ? PAGES.opinions : `${PAGES.opinions}?tab=${tab}`;
 
 type OpinionsHomeProps = {
   tab: OpinionTab;
@@ -48,20 +46,7 @@ const OpinionsHome = ({
 
   return (
     <main className="w-full mb-8">
-      <SubNav
-        items={[
-          { label: "Home", href: tabHref("home"), active: tab === "home" },
-          ...(["editorial", "op-ed", "letter"] as const).map((type) => ({
-            label: OPINION_TYPE_LABELS[type],
-            href: PAGES.opinionType(type),
-          })),
-          ...OPINION_TABS.filter((t) => t.id !== "home").map((t) => ({
-            label: t.label,
-            href: tabHref(t.id),
-            active: t.id === tab,
-          })),
-        ]}
-      />
+      <SubNav items={opinionNav()} />
 
       <SectionBanner
         title="Opinions"
