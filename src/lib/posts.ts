@@ -64,15 +64,16 @@ export const postUrl = (
 };
 
 /**
- * The banner header is opt-in per post. Photo essays use it unless it is
- * switched off, since their template is built around it.
+ * The full-screen opening image ("featureHeader" in the studio). Only
+ * Multimedia posts can have it: a flag left on a post in another section
+ * is ignored. Photo essays use it unless it is switched off.
  */
 export const isPhotoEssay = (post: Pick<PostType, "section" | "multimediaType">) =>
   post.section === "multimedia" && post.multimediaType === "photo-essay";
 
 export const usesFeatureHeader = (post: PostType) =>
-  post.featureHeader === true ||
-  (isPhotoEssay(post) && post.featureHeader !== false);
+  post.section === "multimedia" &&
+  (post.featureHeader === true || (isPhotoEssay(post) && post.featureHeader !== false));
 
 /** "A", "A and B", "A, B and C". */
 export const joinNames = (names: string[]) => {
