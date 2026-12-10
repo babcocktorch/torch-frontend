@@ -45,7 +45,7 @@ export const LeadStory = ({
       <Headline post={post} className={headlineClassName} />
       <CardByline post={post} />
       {standfirst && post.description && (
-        <p className="text-muted-foreground leading-relaxed">{post.description}</p>
+        <p className="standfirst text-muted-foreground line-clamp-3 md:line-clamp-none">{post.description}</p>
       )}
     </>
   );
@@ -69,7 +69,8 @@ export const LeadStory = ({
 
 /**
  * A secondary story: headline, byline and date, no photograph. The
- * standfirst shows on desktop only.
+ * standfirst, when asked for, shows from tablet width up: on phones only
+ * a block's lead keeps its standfirst.
  */
 export const StoryItem = ({
   post,
@@ -84,23 +85,28 @@ export const StoryItem = ({
     <Headline post={post} className="text-lg lg:text-xl" />
     <CardByline post={post} />
     {standfirst && post.description && (
-      <p className="hidden lg:block text-sm text-muted-foreground leading-relaxed line-clamp-3">
+      <p className="hidden md:block standfirst text-muted-foreground line-clamp-3">
         {post.description}
       </p>
     )}
   </article>
 );
 
-/** A smaller photo-led item. */
+/**
+ * A smaller photo-led item. On phones it sheds its photograph and reads
+ * as an ordinary headline, since only a block's lead keeps one there.
+ */
 export const PhotoStory = ({
   post,
+  sizes = SIZES.secondary,
   className,
 }: {
   post: PostType;
+  sizes?: string;
   className?: string;
 }) => (
   <article className={cn("flex flex-col gap-2", className)}>
-    <CardImage post={post} className="mb-1" />
+    <CardImage post={post} sizes={sizes} className="mb-1 hidden md:block" />
     <Headline post={post} className="text-lg" />
     <CardByline post={post} />
   </article>
