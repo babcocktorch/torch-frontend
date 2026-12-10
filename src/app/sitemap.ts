@@ -23,6 +23,7 @@ const STATIC_PAGES: { path: string; changeFrequency: Entry["changeFrequency"]; p
     changeFrequency: "daily" as const,
     priority: 0.7,
   })),
+  { path: PAGES.opinionsAbout, changeFrequency: "yearly", priority: 0.3 },
   { path: PAGES.arts, changeFrequency: "daily", priority: 0.8 },
   { path: PAGES.blogs, changeFrequency: "weekly", priority: 0.7 },
   { path: PAGES.multimedia, changeFrequency: "weekly", priority: 0.7 },
