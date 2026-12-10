@@ -2,7 +2,7 @@ import SectionPage, { Empty } from "@/components/editorial/section-page";
 import { CardRows } from "@/components/editorial/cards";
 import { LeadStory } from "@/components/home/stories";
 import { SponsoredCard } from "@/components/home/sponsored-block";
-import { PAGES } from "@/lib/constants";
+import { PAGES, ADVERTISE_URL } from "@/lib/constants";
 import { pageMetadata } from "@/lib/metadata";
 import { getSectionPosts } from "@/lib/requests";
 
@@ -29,7 +29,7 @@ const SponsoredPage = async () => {
         <p>
           Paid posts, produced for advertisers. The Torch&apos;s news and
           opinion teams are not involved in them.{" "}
-          <a href={PAGES.business} className="text-gold underline underline-offset-2">
+          <a href={ADVERTISE_URL} className="text-gold underline underline-offset-2">
             Advertise with The Torch
           </a>
           .
